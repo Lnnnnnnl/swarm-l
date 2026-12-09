@@ -9,9 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Lnnnnnnl/swarm-l/releases/tag/v1.0.0"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/Lnnnnnnl/swarm-l/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/version-1.0.0-brightgreen.svg" alt="Version 1.0.0" />
-  <img src="https://img.shields.io/badge/Antigravity-Plugin-F59E0B.svg" alt="Antigravity Plugin" />
+  <img src="https://img.shields.io/badge/Google%20Antigravity-Plugin-F59E0B.svg" alt="Google Antigravity Plugin" />
+  <a href="https://github.com/Lnnnnnnl/swarm-l/stargazers"><img src="https://img.shields.io/github/stars/Lnnnnnnl/swarm-l?style=social" alt="GitHub Stars" /></a>
 </p>
 
 <p align="center">
@@ -20,29 +21,44 @@
 
 ---
 
-**swarm.L** is a non-invasive governance extension for Google Antigravity's native `/swarm`. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding disciplined project orchestration designed for large, multi-phase projects that span multiple context windows (games, full-stack apps, 3D pipelines, interactive worlds, and more).
+**swarm.L** is a non-invasive governance plugin for **Google Antigravity's native `/swarm`**. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding strict context-window hygiene, worker model locking, frozen milestone tracking, and 3-file cross-window handoffs—built specifically for large, multi-phase AI agent projects that outgrow a single conversation window.
 
-> Native `/swarm` remains completely untouched. Invoke `/swarm-l` whenever you want long-horizon project governance.
+> Native `/swarm` stays 100% untouched. Use `/swarm` for quick ad-hoc swarms, and invoke `/swarm-l` whenever you need disciplined, multi-window project orchestration.
 
 ---
 
-## Core Capabilities (The 3 Guardrails)
+## Why swarm.L? (Native `/swarm` vs `swarm.L`)
+
+Long-running multi-agent projects often break down in three predictable ways: **context bloat** across windows, **silent model downgrades** mid-project, and **wasteful re-verification** of already-finished work. `swarm.L` solves all three by design:
+
+| Dimension | Native `/swarm` | `swarm.L` (`/swarm-l`) |
+| :--- | :--- | :--- |
+| **Multi-agent message board** | Full native Swarm capabilities | **100% preserved** (authors, verifiers, monitors, channels, worktrees) |
+| **Worker model policy** | Default / flexible | **Strictly locked** to `gemini-4-neon-xhigh` (`Gemini 4 Neon (XHigh)`); halts on quota hit instead of silent downgrade |
+| **Milestone & progress tracking** | Conversation-scoped | Plan-driven `.swarm_l/PLAN.md` + `.swarm_l/PROGRESS.md` with frozen `【已完成】` stamps |
+| **Cross-window handoff** | Manual recap / re-reading long history | **3-file lightweight handoff** (`PROGRESS.md`, `STYLE_CONTRACT.md`, `HANDOFF.md`) + 3-line resume prompt |
+| **Deliverable isolation** | Mixed across chat & repo | Isolated per-stage `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + concise ≤1-page `MANIFEST.md` |
+| **Prior-stage reads** | Workers often re-read & re-verify past work | **Zero re-read / zero re-verify** on frozen stages; **Lazy Pull** read-only assets only when integration or style matching requires it |
+
+---
+
+## Core Capabilities (The 3 Hard Guardrails)
 
 ### 1. Strict Worker Model Lock (`gemini-4-neon-xhigh`)
-- Every spawned agent—authors, verifiers, integrators, stall monitors, and sub-helpers—is explicitly locked to **`Gemini 4 Neon (XHigh)`** (`gemini-4-neon-xhigh`).
-- **No silent downgrade**: if quota or capacity is exhausted, affected tasks halt immediately and report the impacted member and reset window to the user instead of silently falling back to a weaker model.
+- Every spawned agent—authors, verifiers, integrators, stall monitors, and nested sub-helpers—must explicitly lock to **`Gemini 4 Neon (XHigh)`** (`gemini-4-neon-xhigh`).
+- **No silent fallback**: if quota or capacity runs out, affected tasks pause immediately and report the impacted worker and quota reset window to you rather than degrading output quality silently.
 
-### 2. Plan-Driven Execution & Frozen `【已完成】` Progress Stamps
-- Converts your project design plan into a read-only baseline (`.swarm_l/PLAN.md`) and structured progress tracker (`.swarm_l/PROGRESS.md`).
-- Once a phase passes verification, it is stamped **`【已完成】`**, registered with its deliverable manifest, and **immediately frozen**—subsequent agents and future windows never re-read its chat history or re-run its verification.
-- Supports two sign-off modes chosen at project kickoff:
-  - **Mode A (Default · User Sign-off)**: Verifier passes → Coordinator summarizes deliverables → User approves → Stamp `【已完成】` & freeze.
-  - **Mode B (Auto-advance)**: Verifier confirms all acceptance criteria → Coordinator stamps `【已完成】`, freezes, and starts the next phase automatically.
+### 2. Plan-Driven Execution & Frozen `【已完成】` Stamps
+- Archives your design doc into a read-only baseline (`.swarm_l/PLAN.md`) and decomposes it into `.swarm_l/PROGRESS.md`.
+- Verified phases are stamped **`【已完成】`**, linked to their deliverable manifest, and **immediately frozen**—eliminating repeated re-checks and wasted tokens.
+- Choose your preferred approval mode at kickoff:
+  - **Mode A (Default · User Sign-off)**: Verifier passes → Coordinator summarizes deliverables → You approve → Stamp `【已完成】` & freeze.
+  - **Mode B (Auto-advance)**: Verifier confirms all acceptance criteria → Coordinator stamps `【已完成】`, freezes, and launches the next stage automatically.
 
-### 3. Lightweight Cross-Window Handoffs + Deliverable Isolation + Lazy Pull
-- **3-file window handoff**: When a chat context approaches saturation, the Coordinator updates only `PROGRESS.md`, `STYLE_CONTRACT.md`, and `HANDOFF.md`. A fresh window reads **only those 3 files** and resumes immediately—zero old chat transcripts.
-- **Clean artifact isolation**: Each phase deposits pure final deliverables in `.swarm_l/artifacts/step_XX_<slug>/deliverables/` paired with a concise ≤1-page `MANIFEST.md` (zero chat dumps or temp logs).
-- **Lazy Pull (on-demand asset reading)**: Downstream workers do **not** read prior phases by default. Only when integration debugging or style adaptation requires it do they consult the relevant `MANIFEST.md` and load finished deliverables directly (read-only). Upstream blockers are reported cleanly via `@coordinator [upstream-defect]`.
+### 3. Lightweight Cross-Window Handoff + Deliverable Isolation + Lazy Pull
+- **3-file window handoff**: When a chat window gets long, the Coordinator updates only `PROGRESS.md`, `STYLE_CONTRACT.md`, and `HANDOFF.md`. A fresh window reads **only those 3 files** and picks up immediately with zero legacy transcript baggage.
+- **Clean artifact isolation**: Each stage stores final deliverables in `.swarm_l/artifacts/step_XX_<slug>/deliverables/` paired with a ≤1-page `MANIFEST.md` (zero chat dumps or temp logs).
+- **Lazy Pull (on-demand asset reading)**: Downstream agents work independently from their Brief + `STYLE_CONTRACT.md`. Only when integration debugging or visual/style alignment requires it do they consult a prior `MANIFEST.md` and read finished deliverables (read-only). Blocking upstream defects are escalated via `@coordinator [upstream-defect]`.
 
 ---
 
@@ -58,6 +74,14 @@ flowchart LR
     C2 -->|"model: gemini-4-neon-xhigh"| W2["Step 02 Authors & Verifier"]
     A1 -.->|"Lazy Pull (read-only if needed)"| W2
 ```
+
+---
+
+## Best-Fit Use Cases
+
+- **Multi-stage Game & 3D Pipelines** (Godot, Unity, Blender): Step 01 scene & environment modeling → Step 02 character rigging & animation → Step 03 UI & HUD matching existing visual style via `STYLE_CONTRACT.md` + Lazy Pull.
+- **Large Full-Stack Applications**: Database schema & API contracts → Backend services → Frontend components → E2E verification across separate context windows without architectural drift.
+- **Complex Research & Engineering Refactors**: Incremental module-by-module migrations where verified modules must stay frozen while later modules build on top of clean manifests.
 
 ---
 
@@ -80,9 +104,9 @@ agy plugin install https://github.com/Lnnnnnnl/swarm-l
   git clone https://github.com/Lnnnnnnl/swarm-l.git "$env:USERPROFILE\.gemini\config\plugins\swarm-l"
   ```
 
-### Option 3: Project / Workspace Scoped
+### Option 3: Project / Workspace Scoped (Team Sharing)
 
-Clone into your repository's `.agents/plugins/` directory to share `swarm.L` with your team automatically:
+Clone into your repository's `.agents/plugins/` folder so every teammate gets `swarm.L` automatically:
 
 ```bash
 git clone https://github.com/Lnnnnnnl/swarm-l.git .agents/plugins/swarm-l
@@ -95,7 +119,7 @@ agy plugin validate ~/.gemini/config/plugins/swarm-l
 agy plugin list
 ```
 
-Or open the **Customizations** panel in Google Antigravity and verify that **swarm.L** (`swarm-l`) is enabled.
+Or open the **Customizations** panel in Google Antigravity and confirm **swarm.L** (`swarm-l`) is enabled.
 
 ---
 
@@ -105,7 +129,7 @@ Or open the **Customizations** panel in Google Antigravity and verify that **swa
    ```text
    /swarm-l Take over my new project at <project-path>. Here is the design plan: ...
    ```
-   The Coordinator initializes `.swarm_l/`, confirms your acceptance mode (Mode A or B), spawns `gemini-4-neon-xhigh` workers for Step 01, and tracks verification.
+   The Coordinator initializes `.swarm_l/`, confirms your acceptance mode (Mode A or B), spawns `gemini-4-neon-xhigh` workers for Step 01, and coordinates verification.
 
 2. **Hand off before context fills up**
    ```text
@@ -150,6 +174,7 @@ swarm-l/
 ├── plugin.json                                     # Antigravity plugin manifest
 ├── README.md                                       # English documentation
 ├── README.zh-CN.md                                 # Simplified Chinese documentation
+├── CONTRIBUTING.md                                 # Contribution guide
 ├── LICENSE                                         # MIT License
 ├── assets/
 │   └── logo.svg                                    # Plugin icon
@@ -168,16 +193,22 @@ swarm-l/
 
 ---
 
-## Customization
+## FAQ & Customization
 
-- **Want a different locked model?** Edit `gemini-4-neon-xhigh` in [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) and [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) to match any model ID supported by `swarm{action:"models"}`.
-- **Language note**: The core skill prompts and templates are authored in Simplified Chinese (optimized for Chinese/bilingual project plans) while fully compatible with English project codebases and prompts.
+- **Does `swarm.L` modify or override native `/swarm`?**
+  No. Native `/swarm` keeps working exactly as before. `swarm.L` is strictly opt-in via `/swarm-l`.
+- **How do I lock workers to a different model?**
+  Replace `gemini-4-neon-xhigh` in [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) and [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) with any model ID returned by `swarm{action:"models"}`.
+- **Does it work with English projects?**
+  Yes! Although the core protocol and templates are written in Simplified Chinese (optimized for Chinese & bilingual workflows), Antigravity models follow the protocol seamlessly on both English and Chinese codebases. English prompt pack PRs are also welcome!
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome! Feel free to open an issue to suggest workflow improvements, English prompt variants, or new handoff templates.
+Contributions, workflow ideas, and PRs are warmly welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) to get started.
+
+If `swarm.L` helps you ship large multi-agent projects cleanly, please consider giving the repo a **Star** ⭐ so others can discover it!
 
 ## License
 

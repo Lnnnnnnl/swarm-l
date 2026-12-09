@@ -9,9 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Lnnnnnnl/swarm-l/releases/tag/v1.0.0"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/Lnnnnnnl/swarm-l/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/version-1.0.0-brightgreen.svg" alt="Version 1.0.0" />
-  <img src="https://img.shields.io/badge/Antigravity-Plugin-F59E0B.svg" alt="Antigravity Plugin" />
+  <img src="https://img.shields.io/badge/Google%20Antigravity-Plugin-F59E0B.svg" alt="Google Antigravity Plugin" />
+  <a href="https://github.com/Lnnnnnnl/swarm-l/stargazers"><img src="https://img.shields.io/github/stars/Lnnnnnnl/swarm-l?style=social" alt="GitHub Stars" /></a>
 </p>
 
 <p align="center">
@@ -20,9 +21,24 @@
 
 ---
 
-**swarm.L** 是 Google Antigravity 原生 `/swarm` 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加面向大型、多阶段、跨上下文窗口项目的全局总管协议（适用于游戏开发、全栈工程、3D 管线、交互式世界构建等长周期项目）。
+**swarm.L** 是 **Google Antigravity 原生 `/swarm`** 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加全员顶配模型锁定、策划方案进度冻结、成果物隔离以及三文件跨窗口轻交接体系——专为会撑爆单个上下文窗口的大型、多阶段工程与创意项目而生。
 
-> 原生 `/swarm` 行为不受任何影响；需要长程阶段治理与跨窗口续跑时，使用 `/swarm-l` 即可激活。
+> 原生 `/swarm` 行为不受任何影响；需要长程阶段治理与跨窗口续跑时，输入 `/swarm-l` 即可激活。
+
+---
+
+## 为什么需要 swarm.L？（原生 `/swarm` vs `swarm.L`）
+
+长周期多智能体项目最容易在三个地方失控：**上下文膨胀断档**、**中途被静默降级到弱模型**、以及**新窗口反复重读/重验已完成阶段**。`swarm.L` 从协议层彻底解决这三大痛点：
+
+| 对比维度 | 原生 `/swarm` | `swarm.L`（`/swarm-l`） |
+| :--- | :--- | :--- |
+| **多智能体消息板协作** | 完整原生能力 | **100% 保留**（执行者、验收者、监控者、频道分流、工作区隔离） |
+| **子智能体模型策略** | 默认 / 自由选择 | **全员强制锁定** `gemini-4-neon-xhigh`（`Gemini 4 Neon (XHigh)`），配额不足立即停等汇报，绝不静默降级 |
+| **策划方案与进度追踪** | 停留在对话内 | 沉淀 `.swarm_l/PLAN.md` + `.swarm_l/PROGRESS.md`，阶段通过即标 **`【已完成】`** 并冻结 |
+| **跨上下文窗口交接** | 手动复述或翻长记录 | **三文件极简交接**（`PROGRESS.md`、`STYLE_CONTRACT.md`、`HANDOFF.md`）+ 3 行一键续跑指令 |
+| **阶段交付物隔离** | 散落在对话与代码仓中 | 按阶段隔离存放至 `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + ≤1 页 `MANIFEST.md` |
+| **前序阶段读取策略** | 容易反复重跑与复验 | 已冻结阶段**免重读、免重验**；仅在联调/风格适配时按需只读成品（**Lazy Pull**） |
 
 ---
 
@@ -58,6 +74,14 @@ flowchart LR
     C2 -->|"锁定 gemini-4-neon-xhigh"| W2["Step 02 执行者与验收者"]
     A1 -.->|"按需只读成品 (Lazy Pull)"| W2
 ```
+
+---
+
+## 典型适用场景
+
+- **多阶段游戏与 3D 生产管线**（Godot / Unity / Blender）：第 1 步场景建模渲染 → 第 2 步角色动作注入 → 第 3 步 UI 制作，通过 `STYLE_CONTRACT.md` + Lazy Pull 保证全程美术风格高度统一且不爆上下文。
+- **大型全栈应用研发**：数据库与接口契约 → 后端服务 → 前端交互 → 端到端联调，跨多个对话窗口推进而不出现架构漂移。
+- **复杂工程重构与迁移**：按模块逐阶段冻结验收，避免后续智能体误改已通过测试的基线代码。
 
 ---
 
@@ -150,6 +174,7 @@ swarm-l/
 ├── plugin.json                                     # Antigravity 插件清单
 ├── README.md                                       # 英文说明文档
 ├── README.zh-CN.md                                 # 简体中文说明文档
+├── CONTRIBUTING.md                                 # 贡献指南
 ├── LICENSE                                         # MIT 开源协议
 ├── assets/
 │   └── logo.svg                                    # 插件图标
@@ -168,15 +193,22 @@ swarm-l/
 
 ---
 
-## 自定义调整
+## 常见问题（FAQ）与自定义
 
-- **切换锁定模型**：如需把子智能体锁定为其他模型，只需将 [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) 与 [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) 中的 `gemini-4-neon-xhigh` 替换为 `swarm{action:"models"}` 支持的目标模型 ID 即可。
+- **安装后会覆盖或影响原生 `/swarm` 吗？**
+  完全不会。原生 `/swarm` 保持原有行为，仅在主动调用 `/swarm-l` 时启用本协议。
+- **可以把锁定的模型换成别的吗？**
+  可以。只需将 [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) 与 [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) 中的 `gemini-4-neon-xhigh` 替换为 `swarm{action:"models"}` 支持的目标模型 ID 即可。
+- **英文代码仓库能用吗？**
+  完全兼容。核心协议虽为中文编写，但对中英文项目策划、源码仓库和跨语言团队均无缝适配，也欢迎提交纯英文提示词变体 PR。
 
 ---
 
 ## 欢迎贡献
 
-欢迎提交 Issue 或 Pull Request 交流长程多智能体协作经验、补充模板或英文版提示词变体！
+欢迎提交 Issue 或 Pull Request 交流长程多智能体协作经验，详情见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+
+如果 **swarm.L** 帮你在大型项目中省下了大量上下文和返工成本，欢迎点一个 **Star** ⭐ 支持一下！
 
 ## 开源协议
 
