@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" fill="none">
+  <title>swarm.L</title>
+  <defs>
+    <linearGradient id="hexStroke" x1="18" y1="14" x2="110" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7C948"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="badgeFill" x1="28" y1="24" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accentL" x1="70" y1="54" x2="104" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer hexagonal frame with ~10% built-in margin -->
+  <polygon
+    points="64,13 108,38.5 108,89.5 64,115 20,89.5 20,38.5"
+    fill="url(#badgeFill)"
+    stroke="url(#hexStroke)"
+    stroke-width="5.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- Swarm network edges -->
+  <g stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" opacity="0.7">
+    <line x1="42" y1="45" x2="64" y2="33"/>
+    <line x1="64" y1="33" x2="86" y2="45"/>
+    <line x1="42" y1="45" x2="42" y2="73"/>
+    <line x1="42" y1="45" x2="60" y2="57"/>
+    <line x1="64" y1="33" x2="60" y2="57"/>
+    <line x1="42" y1="73" x2="60" y2="57"/>
+    <line x1="42" y1="73" x2="60" y2="91"/>
+  </g>
+
+  <!-- Swarm worker nodes (warm golden amber) -->
+  <circle cx="64" cy="33" r="6" fill="#FDE047" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="42" cy="45" r="5.5" fill="#F59E0B" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="86" cy="45" r="5.5" fill="#22D3EE" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="60" cy="57" r="6.5" fill="#FACC15" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="42" cy="73" r="5.5" fill="#F59E0B" stroke="#0F172A" stroke-width="2"/>
+  <circle cx="60" cy="91" r="5" fill="#FDE047" stroke="#0F172A" stroke-width="2"/>
+
+  <!-- Distinct ".L" monogram for Long-horizon Swarm.L -->
+  <circle cx="67" cy="86" r="3.4" fill="#FACC15"/>
+  <path
+    d="M76 58 V88 H98"
+    stroke="url(#accentL)"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
