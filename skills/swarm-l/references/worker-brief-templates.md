@@ -1,6 +1,6 @@
 # Swarm.L 子智能体标准 Brief 模板
 
-总管每次调用 `swarm{action:"add", name:"...", model:"gemini-4-neon-xhigh", brief:"..."}` 时，参考以下模板组织 `brief`，确保所有红线硬编码到每一个子智能体指令中。
+总管在拉起蜂群前，须先调用 `swarm{action:"models", all:true}` 并向用户询问确认本阶段子代理的**模型与思考强度**，得到确切模型标识 `<USER_MODEL_ID>` 后，再在每次调用 `swarm{action:"add", name:"...", model:"<USER_MODEL_ID>", brief:"..."}` 时参考以下模板组织 `brief`，将所有红线硬编码到每一个子智能体指令中。
 
 ---
 
@@ -12,7 +12,7 @@
 - 你严禁触碰：<其他成员范围 + 所有标为【已完成】的前序阶段目录>
 
 【必须遵守的 Swarm.L 铁律】
-1. 模型锁定：如果你自行调用 swarm{action:"add"} 拉起下级助手，必须显式传入 model:"gemini-4-neon-xhigh"。
+1. 模型锁定：如果你自行调用 swarm{action:"add"} 拉起下级助手，必须显式传入用户选定的 model:"<USER_MODEL_ID>"（严禁私自切换或降级模型）。
 2. 零复验原则：以下前置阶段已验收冻结（【已完成】），严禁重新阅读其工作过程、严禁重新运行或重新验收：<列出已完成阶段编号，如 step_01>。
 3. 按需只读成品（Lazy Pull）：
    - 默认只依据本 Brief 与 `.swarm_l/STYLE_CONTRACT.md` 直接开展工作，非必要不读取任何前序交付物目录。
@@ -38,7 +38,7 @@
 你是本阶段【<当前阶段名称>】的独立验收智能体。你只负责检查、实测并反馈问题，严禁直接修改执行者的文件。
 
 【必须遵守的 Swarm.L 铁律】
-1. 若拉起下级助手，必须显式传入 model:"gemini-4-neon-xhigh"。
+1. 若拉起下级助手，必须显式传入用户选定的 model:"<USER_MODEL_ID>"（严禁私自切换或降级模型）。
 2. 严禁重新验收已冻结的【已完成】前序阶段；你只验收本阶段（step_XX）的交付物与集成达标情况。
 
 【验收清单】
@@ -57,7 +57,7 @@
 
 ## 模板 3：防卡死监控者（Monitor，仅在 `swarm_monitor` 技能存在时拉起）
 
-拉起时务必同样传入 `model: "gemini-4-neon-xhigh"`：
+拉起时务必同样显式传入用户选定的 `model: "<USER_MODEL_ID>"`：
 ```text
 You are this swarm's stall monitor. Load the swarm_monitor skill and follow it. Post only to break a stall.
 ```

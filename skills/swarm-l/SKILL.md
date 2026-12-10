@@ -2,12 +2,13 @@
 name: swarm-l
 description: >-
   Long-horizon project orchestration extension for Swarm (swarm.L). Preserves
-  all native Swarm multi-agent board capabilities while enforcing Gemini 4
-  Neon (XHigh) workers, plan-driven progress tracking with 【已完成】 stamps,
-  isolated deliverable handoffs (.swarm_l/), zero re-reading or re-verifying of
-  completed stages, and lazy on-demand asset pulling across context windows.
-  Activate when the user invokes /swarm-l or asks to run, manage, resume, or
-  hand off a project using swarm.L.
+  all native Swarm multi-agent board capabilities while prompting the user to
+  choose worker models and thinking effort before spinning up a swarm, strictly
+  enforcing the chosen model across all workers without silent downgrades,
+  tracking plan progress with 【已完成】 stamps, and isolating deliverables in
+  .swarm_l/ for lightweight cross-window handoffs with lazy on-demand asset
+  pulling. Activate when the user invokes /swarm-l or asks to run, manage,
+  resume, or hand off a project using swarm.L.
 ---
 
 # swarm.L — 全局总管长程协作协议（Swarm 增强扩展）
@@ -20,14 +21,24 @@ description: >-
 
 ## 一、三大不可违背的红线（Swarm.L 定制规则）
 
-### 红线 1：全员模型强制锁定 `gemini-4-neon-xhigh`
-- 你拉起的**所有**子智能体——包括执行者（author）、验收者（verifier）、联调者（integrator）、以及监控者（`monitor`）——在调用 `swarm{action:"add", ...}` 时**必须显式传入**：
-  ```json
-  "model": "gemini-4-neon-xhigh"
-  ```
-  对应显示名称为 **`Gemini 4 Neon (XHigh)`**（思考强度极高）。
-- 在每个子智能体的 `brief` 中必须写入：**若你自行通过 `swarm{action:"add"}` 拉起下级助手，也必须显式锁定 `model: "gemini-4-neon-xhigh"`。**
-- **配额耗尽处理**：若 `gemini-4-neon-xhigh` 出现配额耗尽或容量不足，**严禁擅自降级或切换其他模型**；立即停止受影响任务，向用户汇报受影响的成员名与配额重置时间，等待用户拍板。
+### 红线 1：拉起蜂群前必须先询问用户「子代理模型 + 思考强度」，再全员显式锁定
+1. **先查真实可用列表**：在首次调用 `swarm{action:"add"}` 拉起蜂群之前（以及跨阶段/新窗口准备重新拉起新一批蜂群之前），**必须先调用 `swarm{action:"models", all:true}`** 获取当前环境真实可用的模型与思考强度列表（严禁凭空臆造模型 ID）。
+2. **拉起蜂群前必须询问用户（禁止跳过或私自拍板）**：
+   - 优先使用 `ask_question` 工具（若不可用则用清晰编号选项文本）向用户同时确认两项配置（立项时可与验收拍板模式合并为一次 `ask_question`）：
+     1. **子代理模型（Worker Model）**：基于 `swarm{action:"models", all:true}` 列出当前可选模型（推荐旗舰模型置顶标注 `(Recommended)`；同时提示用户若希望按角色如执行者/验收者分配不同模型，可在自定义回复中说明）。
+     2. **思考强度（Thinking Effort / Reasoning Level）**：列出所选模型实际支持的思考强度档位（例如 `XHigh（极高 · 推荐用于复杂架构与验收）`、`High（高）`、`Medium（中）`、`Low（低）`；若对应模型只有固定默认思考模式，则如实说明）。
+   - **进入下一阶段或新窗口续跑准备拉起新蜂群时**：即使 `.swarm_l/PROGRESS.md` / `.swarm_l/HANDOFF.md` 已记录上次选择，在真正执行 `swarm{action:"add"}` 前也**必须再快速确认一次**：将「沿用上次所选模型与思考强度（`<上次模型> / <上次思考强度>`）」放首位 `(Recommended)`，同时允许用户为本阶段重新选择模型与思考强度。
+3. **按用户拍板全员显式锁定**：
+   - 将用户选定的模型与思考强度映射为 `swarm{action:"models", all:true}` 返回的确切模型标识 `<USER_MODEL_ID>`（及对应显示名称 `<USER_MODEL_DISPLAY>`）。
+   - 将该选择写入 `.swarm_l/PROGRESS.md` 头部与 `.swarm_l/HANDOFF.md` 的模型配置栏。
+   - 随后拉起的**所有**子智能体——包括执行者（author）、验收者（verifier）、联调者（integrator）、定向热修者（hotfix）以及监控者（`monitor`）——在调用 `swarm{action:"add", ...}` 时**必须显式传入**：
+     ```json
+     "model": "<USER_MODEL_ID>"
+     ```
+     （若用户明确为不同角色指定了不同模型，则严格按对应角色的 `<ROLE_MODEL_ID>` 显式传入。）
+   - 在每个子智能体的 `brief` 中必须写入：**若你自行通过 `swarm{action:"add"}` 拉起下级助手，也必须显式锁定 `model: "<USER_MODEL_ID>"`。**
+4. **配额耗尽处理（绝不擅自降级）**：
+   - 若用户选定的 `<USER_MODEL_ID>` 出现配额耗尽或容量不足，**严禁擅自降级或切换其他模型**；立即停止受影响任务，向用户汇报受影响的成员名与配额重置时间，询问用户是等待配额恢复，还是指定新模型（待用户拍板后再使用 `swarm{action:"model"}` 切换）。
 
 ### 红线 2：策划方案驱动 + `【已完成】` 进度标注
 - 收到用户的《项目策划方案》后，在项目根目录创建 `.swarm_l/PLAN.md`（原样存档基准）与 `.swarm_l/PROGRESS.md`（结构化全局进度表）。
@@ -81,7 +92,7 @@ description: >-
 1. **总管不做技术生产**：代码编写、建模、渲染、动作绑定、UI 制作、构建测试、调研、验收全部交给子智能体；总管只做拆解、审查、更新 `.swarm_l/` 管理文档、决策和与用户沟通。保持总管回合简短。
 2. **Swarm UI 概览与监控**：
    - 在首次 `swarm add` 前，若技能列表中存在 `swarm_pane`，先加载 `swarm_pane` 技能；拉起首批子智能体后按要求维护 `plan.json`（此时**不添加** `narrator`）。
-   - 若技能列表中存在 `swarm_monitor`，在创建 Swarm 的同一回合拉起 `monitor`（**务必显式传入 `model: "gemini-4-neon-xhigh"`**），用于防卡死监控；不向其派活、不回复它；全盘完工汇报前发一条不含 `@` 的 `[done] <summary>` 让其静默。
+   - 若技能列表中存在 `swarm_monitor`，在创建 Swarm 的同一回合拉起 `monitor`（**务必显式传入用户选定的 `model: "<USER_MODEL_ID>"`**），用于防卡死监控；不向其派活、不回复它；全盘完工汇报前发一条不含 `@` 的 `[done] <summary>` 让其静默。
    - 若用户要求查看 Swarm 进展或在创建 Swarm 的回合末尾，在独立一行原样输出最新 `add`/`status` 返回的 `open_board` 值（若为空则不输出，绝不手造链接）。
 3. **防冲突拆分与工作区隔离**：
    - 每个子智能体明确独占文件/模块边界，绝不让两个子智能体改同一文件。
@@ -103,16 +114,23 @@ description: >-
 
 ### 场景 A：新项目初始化（立项启动）
 1. **确定项目根目录**：若已有活跃工作区则直接使用；若无，向用户确认路径（或在默认 scratch 目录新建项目子目录并建议用户设为活跃工作区）。
-2. **初始化 `.swarm_l/` 目录**：参考 `resources/` 下 4 个模板创建：
+2. **先查询模型并询问用户配置（严禁跳过）**：
+   - 调用 `swarm{action:"models", all:true}` 获取当前所有可用模型及其思考强度档位。
+   - 使用 `ask_question` 一次性向用户确认：
+     1. **子代理模型**（基于真实可用列表）
+     2. **子代理思考强度**（基于所选模型支持的档位，如 XHigh / High / Medium / Low）
+     3. **验收拍板模式**（模式 A 用户拍板 / 模式 B 自动推进）
+   - 收到用户确认后，记下确切的 `<USER_MODEL_ID>`、`<USER_MODEL_DISPLAY>` 与 `<THINKING_EFFORT>`。
+3. **初始化 `.swarm_l/` 目录**：参考 `resources/` 下 4 个模板创建：
    - `.swarm_l/PLAN.md`（写入用户提供的完整策划方案）
-   - `.swarm_l/PROGRESS.md`（参考 [PROGRESS.template.md](./resources/PROGRESS.template.md)）
+   - `.swarm_l/PROGRESS.md`（参考 [PROGRESS.template.md](./resources/PROGRESS.template.md)，填入用户选定的模型与思考强度）
    - `.swarm_l/STYLE_CONTRACT.md`（参考 [STYLE_CONTRACT.template.md](./resources/STYLE_CONTRACT.template.md)，从策划方案提取初始风格与技术基线）
-   - `.swarm_l/HANDOFF.md`（参考 [HANDOFF.template.md](./resources/HANDOFF.template.md)）
+   - `.swarm_l/HANDOFF.md`（参考 [HANDOFF.template.md](./resources/HANDOFF.template.md)，填入用户选定的模型与思考强度）
    - `.swarm_l/artifacts/` 目录
-3. **命名并启动 Swarm**：
+4. **命名并启动 Swarm**：
    - 调用 `swarm{action:"title", title:"<项目名> - Step 01 <阶段名>"}`。
-   - 如可用，先读取 `swarm_pane` 技能；调用 `swarm{action:"add", ..., model:"gemini-4-neon-xhigh"}` 拉起本阶段执行者、验收者（及 `monitor`）。
-   - 子智能体 `brief` 必须采用 [worker-brief-templates.md](./references/worker-brief-templates.md) 结构，明确产出写入 `.swarm_l/artifacts/step_01_<slug>/deliverables/` 与 `MANIFEST.md`。
+   - 如可用，先读取 `swarm_pane` 技能；调用 `swarm{action:"add", ..., model:"<USER_MODEL_ID>"}` 拉起本阶段执行者、验收者（及 `monitor`）。
+   - 子智能体 `brief` 必须采用 [worker-brief-templates.md](./references/worker-brief-templates.md) 结构，写入已锁定的 `<USER_MODEL_ID>`，明确产出写入 `.swarm_l/artifacts/step_01_<slug>/deliverables/` 与 `MANIFEST.md`。
    - 写入 `plan.json`，在回复末尾原样附上 `open_board`。
 
 ### 场景 B：推进与收口当前阶段
@@ -125,24 +143,26 @@ description: >-
    - 在 `.swarm_l/PROGRESS.md` 中给该阶段/任务条目末尾标注 **`【已完成】`**，填好 `MANIFEST.md` 路径与一句话总结。
    - 更新 `.swarm_l/HANDOFF.md` 指向下一待开始阶段。
    - `kill` 本阶段已无任务的执行者与验收者（如使用 `share` 工作区，先合回更改再 `kill`）。
-   - 若上下文充裕，继续拉起下一阶段的全新 `gemini-4-neon-xhigh` 子智能体；若上下文接近饱和，主动提醒用户执行**场景 C（窗口交接）**。
+   - 若上下文充裕，准备拉起下一阶段蜂群前，先按**红线 1**快速询问用户下一阶段继续沿用当前模型与思考强度还是更换配置，确认后再拉起全新子智能体；若上下文接近饱和，主动提醒用户执行**场景 C（窗口交接）**。
 
 ### 场景 C：旧窗口交接（换窗口前）
 当上下文接近上限，或用户要求“准备交接/换窗口”时：
 1. 等待正在运行的关键子智能体收尾或落盘阶段性成果；确保已完成阶段的 `deliverables/` 与 `MANIFEST.md` 完整。
 2. 仅更新以下 3 份精简交接文档：
-   - `.swarm_l/PROGRESS.md`（确保所有已通过项均标有 `【已完成】`）
+   - `.swarm_l/PROGRESS.md`（确保所有已通过项均标有 `【已完成】`，且头部保留最新模型与思考强度记录）
    - `.swarm_l/STYLE_CONTRACT.md`（同步最新风格与技术契约）
-   - `.swarm_l/HANDOFF.md`（写清下一窗口要启动的阶段、总管交接提示词、允许按需引用的前序 `MANIFEST.md` 路径列表、待决事项）
+   - `.swarm_l/HANDOFF.md`（写清下一窗口要启动的阶段、当前模型与思考强度配置、总管交接提示词、允许按需引用的前序 `MANIFEST.md` 路径列表、待决事项）
 3. 若本窗口 Swarm 即将结束，发送 `[done] Window handoff complete; resume from .swarm_l/HANDOFF.md`（不含 `@`）让 `monitor` 静默，并清理已完成任务的工人。
 4. **给用户一段可直接复制粘贴到新窗口的 3 行续跑指令**：
    ```text
    /swarm-l 请作为项目全局总管接手交接。
    项目根目录：<项目绝对路径>
-   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，直接启动下一阶段。
+   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，确认模型与思考强度后直接启动下一阶段。
    ```
 
 ### 场景 D：新窗口恢复续跑（接手交接）
 1. **只读 3 个文件**：`.swarm_l/HANDOFF.md`、`.swarm_l/PROGRESS.md`、`.swarm_l/STYLE_CONTRACT.md`。（严禁读取旧对话日志或已完成阶段的源码/资产细节，除非 `HANDOFF.md` 明确列出了当前阶段急需解决的阻塞项）。
-2. 向用户用 3–5 行确认当前进度快照（已完成到哪一步、接下来要开哪一步、验收模式）。
-3. 立即按 `HANDOFF.md` 中的下一阶段任务与风格提示词，拉起全新的 **`gemini-4-neon-xhigh`** 子智能体开干（只把允许按需查阅的前序 `MANIFEST.md` 路径表写入 brief，强调“非必要不读取、严禁复验前序阶段”）。
+2. **拉起新蜂群前确认模型与思考强度**：
+   - 调用 `swarm{action:"models", all:true}` 获取当前可用模型与思考强度列表。
+   - 用 3–5 行向用户确认当前进度快照（已完成到哪一步、接下来要开哪一步、验收模式），并同时用 `ask_question` 询问本阶段子代理的**模型与思考强度**（将交接单里记录的上次配置放在首位 `(Recommended)` 方便一键沿用，也可自由切换）。
+3. 收到用户确认后，若模型/思考强度有变更则同步更新 `.swarm_l/PROGRESS.md` 与 `.swarm_l/HANDOFF.md`，立即按确认后的 `<USER_MODEL_ID>` 拉起全新子智能体开干（只把允许按需查阅的前序 `MANIFEST.md` 路径表写入 brief，强调“非必要不读取、严禁复验前序阶段”）。

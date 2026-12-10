@@ -1,9 +1,10 @@
 # Swarm.L 跨窗口交接单（Window Handoff）
 
-> **致新窗口全局总管**：你只需阅读本文件 + `.swarm_l/PROGRESS.md` + `.swarm_l/STYLE_CONTRACT.md` 即可立即续跑。**严禁**回读旧窗口聊天记录，**严禁**对已标 `【已完成】` 的阶段重新验收。所有新拉起的子智能体必须显式锁定 `model: "gemini-4-neon-xhigh"`。
+> **致新窗口全局总管**：你只需阅读本文件 + `.swarm_l/PROGRESS.md` + `.swarm_l/STYLE_CONTRACT.md` 即可立即续跑。**严禁**回读旧窗口聊天记录，**严禁**对已标 `【已完成】` 的阶段重新验收。在拉起新蜂群前，先调用 `swarm{action:"models", all:true}` 并向用户确认本阶段继续沿用下方模型与思考强度还是更换配置，确认后对所有新拉起的子智能体显式锁定对应 `model`。
 
 - **交接时间**：`<YYYY-MM-DD HH:mm>`
 - **当前项目根目录**：`<绝对路径>`
+- **上次锁定子代理模型与思考强度**：`<模型显示名> (<model_id>) | 思考强度：<如 XHigh / High / Medium / Low>`
 - **验收拍板模式**：`<模式 A / 模式 B>`
 
 ---

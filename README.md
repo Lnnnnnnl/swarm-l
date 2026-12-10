@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lnnnnnnl/swarm-l/releases/tag/v1.0.0"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
+  <a href="https://github.com/Lnnnnnnl/swarm-l/releases"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/Lnnnnnnl/swarm-l/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Google%20Antigravity-Plugin-F59E0B.svg" alt="Google Antigravity Plugin" />
   <a href="https://github.com/Lnnnnnnl/swarm-l/stargazers"><img src="https://img.shields.io/github/stars/Lnnnnnnl/swarm-l?style=social" alt="GitHub Stars" /></a>
@@ -21,7 +21,7 @@
 
 ---
 
-**swarm.L** is a non-invasive governance plugin for **Google Antigravity's native `/swarm`**. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding strict context-window hygiene, worker model locking, frozen milestone tracking, and 3-file cross-window handoffs—built specifically for large, multi-phase AI agent projects that outgrow a single conversation window.
+**swarm.L** is a non-invasive governance plugin for **Google Antigravity's native `/swarm`**. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding interactive worker model & thinking-effort selection, strict anti-downgrade locking, frozen milestone tracking, and 3-file cross-window handoffs—built specifically for large, multi-phase AI agent projects that outgrow a single conversation window.
 
 > Native `/swarm` stays 100% untouched. Use `/swarm` for quick ad-hoc swarms, and invoke `/swarm-l` whenever you need disciplined, multi-window project orchestration.
 
@@ -29,12 +29,12 @@
 
 ## Why swarm.L? (Native `/swarm` vs `swarm.L`)
 
-Long-running multi-agent projects often break down in three predictable ways: **context bloat** across windows, **silent model downgrades** mid-project, and **wasteful re-verification** of already-finished work. `swarm.L` solves all three by design:
+Long-running multi-agent projects often break down in three predictable ways: **context bloat** across windows, **uncontrolled or silently downgraded worker models**, and **wasteful re-verification** of already-finished work. `swarm.L` solves all three by design:
 
 | Dimension | Native `/swarm` | `swarm.L` (`/swarm-l`) |
 | :--- | :--- | :--- |
 | **Multi-agent message board** | Full native Swarm capabilities | **100% preserved** (authors, verifiers, monitors, channels, worktrees) |
-| **Worker model policy** | Default / flexible | **Strictly locked** to `gemini-4-neon-xhigh` (`Gemini 4 Neon (XHigh)`); halts on quota hit instead of silent downgrade |
+| **Worker model & thinking effort** | Implicit default unless specified | **Interactive pre-launch prompt**: queries live `swarm{action:"models", all:true}`, asks you for **Model + Thinking Effort** before spinning up each swarm, locks all workers explicitly, and halts instead of silently downgrading on quota hits |
 | **Milestone & progress tracking** | Conversation-scoped | Plan-driven `.swarm_l/PLAN.md` + `.swarm_l/PROGRESS.md` with frozen `【已完成】` stamps |
 | **Cross-window handoff** | Manual recap / re-reading long history | **3-file lightweight handoff** (`PROGRESS.md`, `STYLE_CONTRACT.md`, `HANDOFF.md`) + 3-line resume prompt |
 | **Deliverable isolation** | Mixed across chat & repo | Isolated per-stage `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + concise ≤1-page `MANIFEST.md` |
@@ -44,9 +44,10 @@ Long-running multi-agent projects often break down in three predictable ways: **
 
 ## Core Capabilities (The 3 Hard Guardrails)
 
-### 1. Strict Worker Model Lock (`gemini-4-neon-xhigh`)
-- Every spawned agent—authors, verifiers, integrators, stall monitors, and nested sub-helpers—must explicitly lock to **`Gemini 4 Neon (XHigh)`** (`gemini-4-neon-xhigh`).
-- **No silent fallback**: if quota or capacity runs out, affected tasks pause immediately and report the impacted worker and quota reset window to you rather than degrading output quality silently.
+### 1. Interactive Model & Thinking-Effort Selection + Strict Lock
+- **Pre-launch prompt**: Before spinning up a swarm (at project kickoff, new stage launch, or cross-window resume), the Coordinator calls `swarm{action:"models", all:true}` to inspect real available models and prompts you to choose both the **Worker Model** and **Thinking Effort** (e.g., `XHigh` / `High` / `Medium` / `Low`, with an easy 1-click option to keep your previous stage's choice on resume—or switch per stage/role).
+- **Strict enforcement**: Every spawned agent—authors, verifiers, integrators, hotfix workers, stall monitors, and nested sub-helpers—explicitly receives your chosen `model` ID.
+- **Zero silent downgrade**: If quota or capacity runs out, affected tasks pause immediately and report the impacted worker and reset time so you decide whether to wait or switch models explicitly.
 
 ### 2. Plan-Driven Execution & Frozen `【已完成】` Stamps
 - Archives your design doc into a read-only baseline (`.swarm_l/PLAN.md`) and decomposes it into `.swarm_l/PROGRESS.md`.
@@ -67,11 +68,11 @@ Long-running multi-agent projects often break down in three predictable ways: **
 ```mermaid
 flowchart LR
     U["User Project Plan"] --> C1["Window 1: Swarm.L Coordinator"]
-    C1 -->|"model: gemini-4-neon-xhigh"| W1["Step 01 Authors & Verifier"]
+    C1 -->|"Ask User: Model + Thinking Effort"| W1["Step 01 Authors & Verifier"]
     W1 -->|"Pure deliverables + MANIFEST.md"| A1[".swarm_l/artifacts/step_01/"]
     A1 -->|"Verified & Frozen 【已完成】"| H["3 Handoff Files: PROGRESS + STYLE_CONTRACT + HANDOFF"]
     H -->|"Read ONLY 3 files"| C2["Window 2: New Coordinator"]
-    C2 -->|"model: gemini-4-neon-xhigh"| W2["Step 02 Authors & Verifier"]
+    C2 -->|"Confirm / Change Model + Thinking Effort"| W2["Step 02 Authors & Verifier"]
     A1 -.->|"Lazy Pull (read-only if needed)"| W2
 ```
 
@@ -129,7 +130,7 @@ Or open the **Customizations** panel in Google Antigravity and confirm **swarm.L
    ```text
    /swarm-l Take over my new project at <project-path>. Here is the design plan: ...
    ```
-   The Coordinator initializes `.swarm_l/`, confirms your acceptance mode (Mode A or B), spawns `gemini-4-neon-xhigh` workers for Step 01, and coordinates verification.
+   The Coordinator queries available models, asks you to pick your **Worker Model**, **Thinking Effort**, and **Acceptance Mode (Mode A/B)**, initializes `.swarm_l/`, and launches Step 01 workers locked to your selection.
 
 2. **Hand off before context fills up**
    ```text
@@ -141,7 +142,7 @@ Or open the **Customizations** panel in Google Antigravity and confirm **swarm.L
    ```text
    /swarm-l 请作为项目全局总管接手交接。
    项目根目录：<absolute-project-path>
-   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，直接启动下一阶段。
+   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，确认模型与思考强度后直接启动下一阶段。
    ```
 
 ---
@@ -153,7 +154,7 @@ Inside any project orchestrated by `swarm.L`:
 ```text
 <project-root>/.swarm_l/
 ├── PLAN.md                     # Original project plan (read-only baseline)
-├── PROGRESS.md                 # Global phase tracker (【已完成】/【进行中】/【待开始】)
+├── PROGRESS.md                 # Global phase tracker + chosen model & thinking effort
 ├── HANDOFF.md                  # Single entry point for resuming in a new window
 ├── STYLE_CONTRACT.md           # Concise visual/technical/interface contract (<= 2 pages)
 └── artifacts/                  # Isolated final deliverables per phase
@@ -197,8 +198,10 @@ swarm-l/
 
 - **Does `swarm.L` modify or override native `/swarm`?**
   No. Native `/swarm` keeps working exactly as before. `swarm.L` is strictly opt-in via `/swarm-l`.
-- **How do I lock workers to a different model?**
-  Replace `gemini-4-neon-xhigh` in [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) and [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) with any model ID returned by `swarm{action:"models"}`.
+- **How do I choose or change the worker model and thinking effort?**
+  You don't need to edit any files! Since `v1.1.0`, `swarm.L` automatically calls `swarm{action:"models", all:true}` and asks you to choose the **Worker Model** and **Thinking Effort** before launching a swarm (and gives you a 1-click option to keep or switch models on each new phase/window).
+- **Can I assign different models to authors vs. verifiers?**
+  Yes! When prompted before launching the swarm, simply specify per-role preferences (e.g., high-thinking flagship for Verifier, fast model for simple Authors) and the Coordinator will lock each role accordingly.
 - **Does it work with English projects?**
   Yes! Although the core protocol and templates are written in Simplified Chinese (optimized for Chinese & bilingual workflows), Antigravity models follow the protocol seamlessly on both English and Chinese codebases. English prompt pack PRs are also welcome!
 

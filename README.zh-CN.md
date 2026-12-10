@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lnnnnnnl/swarm-l/releases/tag/v1.0.0"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
+  <a href="https://github.com/Lnnnnnnl/swarm-l/releases"><img src="https://img.shields.io/github/v/release/Lnnnnnnl/swarm-l?color=brightgreen&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/Lnnnnnnl/swarm-l/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Google%20Antigravity-Plugin-F59E0B.svg" alt="Google Antigravity Plugin" />
   <a href="https://github.com/Lnnnnnnl/swarm-l/stargazers"><img src="https://img.shields.io/github/stars/Lnnnnnnl/swarm-l?style=social" alt="GitHub Stars" /></a>
@@ -21,7 +21,7 @@
 
 ---
 
-**swarm.L** 是 **Google Antigravity 原生 `/swarm`** 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加全员顶配模型锁定、策划方案进度冻结、成果物隔离以及三文件跨窗口轻交接体系——专为会撑爆单个上下文窗口的大型、多阶段工程与创意项目而生。
+**swarm.L** 是 **Google Antigravity 原生 `/swarm`** 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加**拉起蜂群前交互式选择子代理模型与思考强度**、防静默降级锁定、策划方案进度冻结、成果物隔离以及三文件跨窗口轻交接体系——专为会撑爆单个上下文窗口的大型、多阶段工程与创意项目而生。
 
 > 原生 `/swarm` 行为不受任何影响；需要长程阶段治理与跨窗口续跑时，输入 `/swarm-l` 即可激活。
 
@@ -29,12 +29,12 @@
 
 ## 为什么需要 swarm.L？（原生 `/swarm` vs `swarm.L`）
 
-长周期多智能体项目最容易在三个地方失控：**上下文膨胀断档**、**中途被静默降级到弱模型**、以及**新窗口反复重读/重验已完成阶段**。`swarm.L` 从协议层彻底解决这三大痛点：
+长周期多智能体项目最容易在三个地方失控：**上下文膨胀断档**、**子代理模型与思考深度不可控/中途被静默降级**、以及**新窗口反复重读/重验已完成阶段**。`swarm.L` 从协议层彻底解决这三大痛点：
 
 | 对比维度 | 原生 `/swarm` | `swarm.L`（`/swarm-l`） |
 | :--- | :--- | :--- |
 | **多智能体消息板协作** | 完整原生能力 | **100% 保留**（执行者、验收者、监控者、频道分流、工作区隔离） |
-| **子智能体模型策略** | 默认 / 自由选择 | **全员强制锁定** `gemini-4-neon-xhigh`（`Gemini 4 Neon (XHigh)`），配额不足立即停等汇报，绝不静默降级 |
+| **子智能体模型与思考强度** | 隐式默认，需每次手写 | **拉起蜂群前主动询问**：先查询真实可用模型列表，由你点选**子代理模型 + 思考强度**后全员显式锁定；配额不足立即停等汇报，绝不静默降级 |
 | **策划方案与进度追踪** | 停留在对话内 | 沉淀 `.swarm_l/PLAN.md` + `.swarm_l/PROGRESS.md`，阶段通过即标 **`【已完成】`** 并冻结 |
 | **跨上下文窗口交接** | 手动复述或翻长记录 | **三文件极简交接**（`PROGRESS.md`、`STYLE_CONTRACT.md`、`HANDOFF.md`）+ 3 行一键续跑指令 |
 | **阶段交付物隔离** | 散落在对话与代码仓中 | 按阶段隔离存放至 `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + ≤1 页 `MANIFEST.md` |
@@ -44,9 +44,10 @@
 
 ## 核心增强能力（三大红线）
 
-### 1. 全员模型强制锁定（`gemini-4-neon-xhigh`）
-- 总管拉起的**所有**子智能体——包括执行者（Author）、验收者（Verifier）、联调者（Integrator）、防卡死监控者（Monitor）以及任意子智能体派生的下级助手——统一显式锁定为 **`Gemini 4 Neon (XHigh)`**（`gemini-4-neon-xhigh`，思考强度极高）。
-- **配额耗尽不擅自降级**：若触发配额上限或容量不足，立即暂停受影响任务并向用户汇报受影响成员与重置时间，绝不私自切到弱模型糊弄交付。
+### 1. 拉起蜂群前交互式选择「子代理模型 + 思考强度」并全员锁定
+- **先查后问，绝不自作主张**：无论是新项目首次拉起蜂群，还是进入下一阶段/新窗口续跑准备拉起新蜂群，总管都会先调用 `swarm{action:"models", all:true}` 获取当前环境真实可用模型，再主动询问你要为子代理选择的 **模型** 与 **思考强度**（如 `XHigh` / `High` / `Medium` / `Low`；续跑时支持一键沿用上次配置，也支持按阶段或按角色灵活切换）。
+- **全员显式锁定**：所有执行者（Author）、验收者（Verifier）、联调者（Integrator）、热修者（Hotfix）、防卡死监控者（Monitor）以及其派生的下级助手，全部显式锁定为你拍板的模型 ID。
+- **配额耗尽绝不擅自降级**：若触发配额上限或容量不足，立即暂停受影响任务并向你汇报受影响成员与重置时间，等你决定继续等待还是显式切换其他模型。
 
 ### 2. 策划方案驱动 + `【已完成】` 进度冻结标注
 - 立项时将《项目策划方案》原样沉淀为只读基准 `.swarm_l/PLAN.md`，并拆解为结构化全局进度表 `.swarm_l/PROGRESS.md`。
@@ -67,11 +68,11 @@
 ```mermaid
 flowchart LR
     U["项目策划方案"] --> C1["旧窗口：Swarm.L 全局总管"]
-    C1 -->|"锁定 gemini-4-neon-xhigh"| W1["Step 01 执行者与验收者"]
+    C1 -->|"先询问用户：子代理模型 + 思考强度"| W1["Step 01 执行者与验收者"]
     W1 -->|"纯净成品 + MANIFEST.md"| A1[".swarm_l/artifacts/step_01/"]
     A1 -->|"验收通过并冻结 【已完成】"| H["三份轻交接文档：PROGRESS + STYLE_CONTRACT + HANDOFF"]
     H -->|"新窗口仅读这 3 个文件"| C2["新窗口：Swarm.L 全局总管"]
-    C2 -->|"锁定 gemini-4-neon-xhigh"| W2["Step 02 执行者与验收者"]
+    C2 -->|"确认沿用或切换模型与思考强度"| W2["Step 02 执行者与验收者"]
     A1 -.->|"按需只读成品 (Lazy Pull)"| W2
 ```
 
@@ -129,7 +130,7 @@ agy plugin list
    ```text
    /swarm-l 接管我的新项目（目录：<项目路径>），请按以下策划方案建立进度表并启动第一阶段：...
    ```
-   总管会自动初始化 `.swarm_l/`、向你确认验收拍板模式，并拉起锁定 `gemini-4-neon-xhigh` 的第一阶段执行者与验收者。
+   总管会先查询可用模型并弹窗让你选择**子代理模型**、**思考强度**和**验收拍板模式**，再初始化 `.swarm_l/` 并按你的选择拉起第一阶段蜂群。
 
 2. **旧窗口上下文将满时执行交接**
    ```text
@@ -141,7 +142,7 @@ agy plugin list
    ```text
    /swarm-l 请作为项目全局总管接手交接。
    项目根目录：<项目绝对路径>
-   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，直接启动下一阶段。
+   只需读取 .swarm_l/HANDOFF.md、.swarm_l/PROGRESS.md 和 .swarm_l/STYLE_CONTRACT.md，严格遵守已标【已完成】阶段免重读免重验原则，确认模型与思考强度后直接启动下一阶段。
    ```
 
 ---
@@ -153,7 +154,7 @@ agy plugin list
 ```text
 <项目根目录>/.swarm_l/
 ├── PLAN.md                     # 原始项目策划方案（只读基准）
-├── PROGRESS.md                 # 全局进度表（标注【已完成】/【进行中】/【待开始】）
+├── PROGRESS.md                 # 全局进度表（含用户选定的模型与思考强度）
 ├── HANDOFF.md                  # 跨窗口交接单（新窗口总管恢复的唯一入口）
 ├── STYLE_CONTRACT.md           # 风格与技术接口契约（保障跨阶段一致，<=2页）
 └── artifacts/                  # 子 AI 交付物隔离仓
@@ -197,8 +198,10 @@ swarm-l/
 
 - **安装后会覆盖或影响原生 `/swarm` 吗？**
   完全不会。原生 `/swarm` 保持原有行为，仅在主动调用 `/swarm-l` 时启用本协议。
-- **可以把锁定的模型换成别的吗？**
-  可以。只需将 [skills/swarm-l/SKILL.md](./skills/swarm-l/SKILL.md) 与 [skills/swarm-l/references/worker-brief-templates.md](./skills/swarm-l/references/worker-brief-templates.md) 中的 `gemini-4-neon-xhigh` 替换为 `swarm{action:"models"}` 支持的目标模型 ID 即可。
+- **需要改配置文件才能换子代理模型或思考强度吗？**
+  完全不需要！从 `v1.1.0` 起，每次拉起蜂群前 `swarm.L` 会自动调用 `swarm{action:"models", all:true}` 并弹窗让你自由选择**子代理模型**与**思考强度**；跨阶段或换窗口时也支持一键沿用上次配置或重新切换。
+- **可以给执行者和验收者分配不同的模型吗？**
+  可以。在拉起蜂群的询问环节，只需在自定义选项中说明各角色期望的模型与思考强度，总管就会按角色分别显式锁定。
 - **英文代码仓库能用吗？**
   完全兼容。核心协议虽为中文编写，但对中英文项目策划、源码仓库和跨语言团队均无缝适配，也欢迎提交纯英文提示词变体 PR。
 

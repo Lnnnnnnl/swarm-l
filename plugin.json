@@ -1,8 +1,8 @@
 {
   "name": "swarm-l",
   "displayName": "swarm.L",
-  "version": "1.0.0",
-  "description": "Long-horizon project orchestration extension for Swarm: locks all workers to Gemini 4 Neon (XHigh), tracks plan progress with 【已完成】 stamps, and isolates deliverables in .swarm_l/ for lightweight cross-window handoffs with lazy on-demand asset reading.",
+  "version": "1.1.0",
+  "description": "Long-horizon project orchestration extension for Swarm: prompts you to choose worker models and thinking effort before launching each swarm, enforces your choice with zero silent downgrades, tracks plan progress with 【已完成】 stamps, and isolates deliverables in .swarm_l/ for lightweight 3-file cross-window handoffs.",
   "author": {
     "name": "Lnnnnnnl",
     "url": "https://github.com/Lnnnnnnl"
@@ -14,8 +14,8 @@
   },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "用 /swarm-l 接管我的新项目，按策划方案建立进度表并启动第一阶段",
-    "用 /swarm-l 读取 .swarm_l/ 交接单恢复进度，继续推进下一阶段任务",
+    "用 /swarm-l 接管我的新项目，先让我选子代理模型和思考强度，再按策划方案启动第一阶段",
+    "用 /swarm-l 读取 .swarm_l/ 交接单恢复进度，确认本阶段模型与思考强度后继续推进",
     "当前上下文快满了，请按 /swarm-l 规范整理进度表与交接单准备换窗口"
   ]
 }
