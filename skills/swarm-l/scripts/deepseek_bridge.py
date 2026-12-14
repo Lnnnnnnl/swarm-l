@@ -8,10 +8,16 @@ Strictly scoped to the ONLY three approved optional swarm.L capabilities:
 
 Also exposes read-only diagnostics:
   - status : Check whether DEEPSEEK_API_KEY is configured (NEVER prints the key)
-  - models : List available model IDs from the configured DeepSeek endpoint
+  - models : List available model IDs + recommendation/deprecation hints
 
-Zero third-party dependencies (Python 3.9+ standard library only).
-Never prints, logs, or persists API keys.
+Safety guarantees:
+  - Explicit `--model <id>` is REQUIRED for verify-code, verify-image, and batch
+    so callers never silently invoke an unapproved model.
+  - Known deprecated models (such as `deepseek-v4-pro`) are blocked by default
+    unless `--allow-deprecated-model` is explicitly passed.
+  - Text-only models are unconditionally rejected for `verify-image`.
+  - Zero third-party dependencies (Python 3.9+ standard library only).
+  - Never prints, logs, or persists API keys.
 """
 
 from __future__ import annotations
@@ -31,11 +37,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_BASE_URL = "https://api.deepseek.com"
-DEFAULT_CODE_MODEL = "deepseek-flash"
-DEFAULT_IMAGE_MODEL = "deepseek-flash"
-DEFAULT_BATCH_MODEL = "deepseek-flash"
+RECOMMENDED_MODEL = "deepseek-flash"
 
 TEXT_ONLY_MODELS = {"deepseek-v4-pro"}
+DEPRECATED_MODELS = {
+    "deepseek-v4-pro": "Legacy/deprecated text-only model; superseded by deepseek-flash.",
+}
 ALLOWED_IMAGE_MIMES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -119,6 +126,50 @@ def redact(text: str, secret: Optional[str]) -> str:
     if not secret:
         return text
     return text.replace(secret, "[REDACTED]")
+
+
+def validate_requested_model(
+    model: str,
+    *,
+    require_vision: bool = False,
+    allow_deprecated: bool = False,
+) -> Optional[str]:
+    """Return an error string if the model is disallowed, or None if permitted."""
+    m = model.strip()
+    if not m:
+        return "Empty --model ID. Run `deepseek_bridge.py models` and specify an explicit model ID."
+    low = m.lower()
+    if require_vision and low in TEXT_ONLY_MODELS:
+        return (
+            f"Model '{m}' is text-only and does not support image input. "
+            f"Choose a multimodal DeepSeek model (e.g., '{RECOMMENDED_MODEL}')."
+        )
+    if low in DEPRECATED_MODELS and not allow_deprecated:
+        return (
+            f"Blocked deprecated model '{m}': {DEPRECATED_MODELS[low]} "
+            f"Use '{RECOMMENDED_MODEL}' (or explicitly pass --allow-deprecated-model if the user specifically insisted)."
+        )
+    return None
+
+
+def describe_model(model_id: str) -> Dict[str, Any]:
+    low = model_id.lower()
+    is_deprecated = low in DEPRECATED_MODELS
+    supports_vision = low not in TEXT_ONLY_MODELS
+    is_recommended = low == RECOMMENDED_MODEL
+    note = DEPRECATED_MODELS.get(
+        low,
+        "Recommended multimodal + reasoning model for code/image review and repetitive batch work."
+        if is_recommended
+        else "Available DeepSeek model.",
+    )
+    return {
+        "id": model_id,
+        "recommended": is_recommended,
+        "vision": supports_vision,
+        "deprecated": is_deprecated,
+        "note": note,
+    }
 
 
 def load_text_or_file(value: Optional[str]) -> str:
@@ -230,18 +281,13 @@ def extract_message_content(resp: Dict[str, Any]) -> Tuple[str, Optional[str]]:
 
 def cmd_status(_args: argparse.Namespace) -> int:
     key, source = resolve_api_key()
-    code_model, _ = resolve_setting("DEEPSEEK_CODE_MODEL", "deepseek_code_model", DEFAULT_CODE_MODEL)
-    image_model, _ = resolve_setting("DEEPSEEK_IMAGE_MODEL", "deepseek_image_model", DEFAULT_IMAGE_MODEL)
-    batch_model, _ = resolve_setting("DEEPSEEK_BATCH_MODEL", "deepseek_batch_model", DEFAULT_BATCH_MODEL)
     info = {
         "configured": bool(key),
         "key_source": source if key else None,
         "base_url": resolve_base_url(),
-        "default_models": {
-            "verify_code": code_model,
-            "verify_image": image_model,
-            "batch": batch_model,
-        },
+        "model_policy": "explicit --model required per call after user confirmation; deprecated models blocked by default",
+        "recommended_model": RECOMMENDED_MODEL,
+        "deprecated_models_blocked_by_default": sorted(DEPRECATED_MODELS.keys()),
         "allowed_scopes": [
             "verify-code (final swarm code verification only)",
             "verify-image (final swarm image/screenshot verification only)",
@@ -269,7 +315,19 @@ def cmd_models(args: argparse.Namespace) -> int:
         return 1
     resp = api_request("GET", "models", key, timeout=args.timeout, retries=1)
     ids = [m.get("id") for m in resp.get("data", []) if isinstance(m, dict) and m.get("id")]
-    print(json.dumps({"base_url": resolve_base_url(), "models": ids}, ensure_ascii=False, indent=2))
+    details = [describe_model(mid) for mid in ids]
+    details.sort(key=lambda d: (not d["recommended"], d["deprecated"], d["id"]))
+    print(
+        json.dumps(
+            {
+                "base_url": resolve_base_url(),
+                "models": [d["id"] for d in details],
+                "details": details,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -325,13 +383,20 @@ def cmd_verify_code(args: argparse.Namespace) -> int:
         print("ERROR: DEEPSEEK_API_KEY is not configured. Skipping optional DeepSeek code review.", file=sys.stderr)
         return 1
 
+    err = validate_requested_model(
+        args.model,
+        require_vision=False,
+        allow_deprecated=args.allow_deprecated_model,
+    )
+    if err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        return 2
+
     if not args.files and not args.diff and not args.git_diff:
         print("ERROR: Provide at least one of --files, --diff, or --git-diff.", file=sys.stderr)
         return 2
 
-    default_model, _ = resolve_setting("DEEPSEEK_CODE_MODEL", "deepseek_code_model", DEFAULT_CODE_MODEL)
-    model = args.model or default_model or DEFAULT_CODE_MODEL
-
+    model = args.model.strip()
     bundle = _collect_code_bundle(args.files or [], args.diff, args.git_diff, args.max_chars)
     criteria = load_text_or_file(args.criteria)
     style_contract = ""
@@ -396,17 +461,16 @@ def cmd_verify_image(args: argparse.Namespace) -> int:
         print("ERROR: DEEPSEEK_API_KEY is not configured. Skipping optional DeepSeek image review.", file=sys.stderr)
         return 1
 
-    default_model, _ = resolve_setting("DEEPSEEK_IMAGE_MODEL", "deepseek_image_model", DEFAULT_IMAGE_MODEL)
-    model = args.model or default_model or DEFAULT_IMAGE_MODEL
-
-    if model.lower() in TEXT_ONLY_MODELS:
-        print(
-            f"ERROR: Model '{model}' is text-only and does not support image input. "
-            f"Use a multimodal DeepSeek model such as '{DEFAULT_IMAGE_MODEL}'.",
-            file=sys.stderr,
-        )
+    err = validate_requested_model(
+        args.model,
+        require_vision=True,
+        allow_deprecated=args.allow_deprecated_model,
+    )
+    if err:
+        print(f"ERROR: {err}", file=sys.stderr)
         return 2
 
+    model = args.model.strip()
     criteria = load_text_or_file(args.criteria)
     style_contract = ""
     if args.style_contract:
@@ -477,14 +541,22 @@ def cmd_batch(args: argparse.Namespace) -> int:
         print("ERROR: DEEPSEEK_API_KEY is not configured. Skipping optional DeepSeek batch execution.", file=sys.stderr)
         return 1
 
+    err = validate_requested_model(
+        args.model,
+        require_vision=False,
+        allow_deprecated=args.allow_deprecated_model,
+    )
+    if err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        return 2
+
     input_path = Path(args.input)
     output_path = Path(args.output)
     if not input_path.is_file():
         print(f"ERROR: Batch input JSONL not found: {input_path}", file=sys.stderr)
         return 2
 
-    default_model, _ = resolve_setting("DEEPSEEK_BATCH_MODEL", "deepseek_batch_model", DEFAULT_BATCH_MODEL)
-    model = args.model or default_model or DEFAULT_BATCH_MODEL
+    model = args.model.strip()
     system_prompt = load_text_or_file(args.system)
     concurrency = max(1, min(args.concurrency, 32))
 
@@ -524,15 +596,21 @@ def cmd_batch(args: argparse.Namespace) -> int:
         item_id = str(item["id"])
         prompt_text = str(item.get("prompt", ""))
         item_images = item.get("images") or []
-        item_model = str(item.get("model") or model)
+        item_model = str(item.get("model") or model).strip()
+
+        item_err = validate_requested_model(
+            item_model,
+            require_vision=bool(item_images),
+            allow_deprecated=args.allow_deprecated_model,
+        )
+        if item_err:
+            return {"id": item_id, "ok": False, "model": item_model, "error": item_err}
 
         messages: List[Dict[str, Any]] = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
 
         if item_images:
-            if item_model.lower() in TEXT_ONLY_MODELS:
-                return {"id": item_id, "ok": False, "error": f"Model '{item_model}' does not support image input."}
             content_parts: List[Dict[str, Any]] = [{"type": "text", "text": prompt_text}]
             for img in item_images:
                 content_parts.append({"type": "image_url", "image_url": {"url": encode_image_data_url(Path(img))}})
@@ -578,24 +656,25 @@ def cmd_batch(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="deepseek_bridge.py",
-        description="Optional DeepSeek API bridge for swarm.L (strictly scoped to code/image final review and high-concurrency repetitive batch work).",
+        description="Optional DeepSeek API bridge for swarm.L (explicit --model required; strictly scoped to code/image final review and high-concurrency repetitive batch work).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_status = sub.add_parser("status", help="Check whether DEEPSEEK_API_KEY is configured (never prints secrets).")
     p_status.set_defaults(func=cmd_status)
 
-    p_models = sub.add_parser("models", help="List available DeepSeek API model IDs.")
+    p_models = sub.add_parser("models", help="List available DeepSeek API model IDs with recommendation/deprecation hints.")
     p_models.add_argument("--timeout", type=int, default=30)
     p_models.set_defaults(func=cmd_models)
 
     p_code = sub.add_parser("verify-code", help="Run optional final swarm CODE verification via DeepSeek API.")
+    p_code.add_argument("--model", required=True, help="Explicit user-confirmed DeepSeek model ID (run `models` first).")
+    p_code.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
     p_code.add_argument("--files", nargs="*", help="Source code file paths to review.")
     p_code.add_argument("--diff", help="Path to a unified diff file.")
     p_code.add_argument("--git-diff", help="Git repo path to collect unstaged diff from.")
     p_code.add_argument("--criteria", help="Acceptance criteria text or @path/to/file.md.")
     p_code.add_argument("--style-contract", help="Path to .swarm_l/STYLE_CONTRACT.md.")
-    p_code.add_argument("--model", help=f"Override model ID (default: $DEEPSEEK_CODE_MODEL or {DEFAULT_CODE_MODEL}).")
     p_code.add_argument("--output", help="Write Markdown review report to file.")
     p_code.add_argument("--max-chars", type=int, default=180000)
     p_code.add_argument("--timeout", type=int, default=180)
@@ -603,20 +682,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_code.set_defaults(func=cmd_verify_code)
 
     p_img = sub.add_parser("verify-image", help="Run optional final swarm IMAGE/UI screenshot verification via DeepSeek API.")
+    p_img.add_argument("--model", required=True, help="Explicit user-confirmed multimodal DeepSeek model ID (run `models` first).")
+    p_img.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
     p_img.add_argument("--images", nargs="+", required=True, help="Local image paths (PNG/JPEG/WebP/GIF).")
     p_img.add_argument("--criteria", help="Visual acceptance criteria text or @path/to/file.md.")
     p_img.add_argument("--style-contract", help="Path to .swarm_l/STYLE_CONTRACT.md.")
-    p_img.add_argument("--model", help=f"Override multimodal model ID (default: $DEEPSEEK_IMAGE_MODEL or {DEFAULT_IMAGE_MODEL}).")
     p_img.add_argument("--output", help="Write Markdown visual review report to file.")
     p_img.add_argument("--timeout", type=int, default=180)
     p_img.add_argument("--fail-on-reject", action="store_true", help="Exit with code 2 if VERDICT: FAIL.")
     p_img.set_defaults(func=cmd_verify_image)
 
     p_batch = sub.add_parser("batch", help="Run high-concurrency repetitive batch tasks via DeepSeek API.")
+    p_batch.add_argument("--model", required=True, help="Explicit user-confirmed DeepSeek model ID (run `models` first).")
+    p_batch.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
     p_batch.add_argument("--input", required=True, help="Input JSONL file (each line: {id, prompt, images?}).")
     p_batch.add_argument("--output", required=True, help="Output JSONL file.")
     p_batch.add_argument("--system", help="Shared system prompt text or @path/to/file.md.")
-    p_batch.add_argument("--model", help=f"Override model ID (default: $DEEPSEEK_BATCH_MODEL or {DEFAULT_BATCH_MODEL}).")
     p_batch.add_argument("--concurrency", type=int, default=8, help="Max concurrent API requests (1-32, default 8).")
     p_batch.add_argument("--retries", type=int, default=3, help="Retry count for 429/5xx errors.")
     p_batch.add_argument("--timeout", type=int, default=120)

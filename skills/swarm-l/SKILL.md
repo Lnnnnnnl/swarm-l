@@ -102,12 +102,20 @@ description: >-
 | **其他所有验收任务**（3D 模型/物理碰撞/骨骼动作实测、音频/视频流验收、实时运行与浏览器/引擎交互验收、架构策划/需求文档验收等） | ❌ **严禁提供选项** | —（直接用用户选定的原生 Swarm 验收者） |
 | **其他所有开发/创意任务**（架构设计、核心功能研发、复杂多文件编码与调试、创意策划、跨阶段联调等） | ❌ **严禁提供选项** | —（直接用用户选定的原生 Swarm 执行者） |
 
-### 2. 零影响降级与密钥安全铁律
-- **未配置零影响**：在符合白名单的场景下，可先运行 `python <skill_dir>/scripts/deepseek_bridge.py status` 检测本机是否已配置 `DEEPSEEK_API_KEY`（绝不打印明文密钥）。若未配置或用户选择“不使用 DeepSeek / 纯原生蜂群模型”，则完全按原生 Swarm 流程运行，无任何报错或阻断。
+### 2. DeepSeek 模型必须「先查后问、显式锁定」（严禁静默决定或误用淘汰模型）
+- **调用前必须先查真实可用列表**：只要在白名单场景中计划向用户提供 DeepSeek 选项（或在用户选择启用 DeepSeek 后、实际调用任何 DeepSeek 子命令之前），**必须先运行 `python <skill_dir>/scripts/deepseek_bridge.py models`** 获取当前账户端点实时返回的模型列表及推荐/淘汰标记（若未配置 Key 则跳过不问）。
+- **必须让用户显式点选具体 DeepSeek 模型**：
+  - 通过 `ask_question` 明确列出当前可用的 DeepSeek 模型供用户选择（将最新推荐主力模型如 `deepseek-flash` 置顶标注 `(Recommended)`；对已知淘汰/旧版纯文本模型如 `deepseek-v4-pro` 必须醒目标注「已淘汰/不推荐」甚至说明默认拦截）。
+  - 严禁未经用户确认就擅自决定或静默切换 DeepSeek 模型！
+  - 用户拍板后，将确切的 `<USER_DEEPSEEK_MODEL_ID>` 写入 `.swarm_l/PROGRESS.md` 与 `.swarm_l/HANDOFF.md`（仅记录模型 ID，严禁记录 API Key）。
+- **工具层硬锁定**：`deepseek_bridge.py` 的 `verify-code`、`verify-image`、`batch` 均**强制要求显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`**（不提供静默默认），且**默认直接拦截 `deepseek-v4-pro` 等已淘汰模型**（除非用户在命令行显式追加 `--allow-deprecated-model`）。跨阶段或换窗口续跑再次启用 DeepSeek 时，同样须确认沿用上次锁定的 DeepSeek 模型还是重新选择。
+
+### 3. 零影响降级与密钥安全铁律
+- **未配置零影响**：在符合白名单的场景下，先运行 `python <skill_dir>/scripts/deepseek_bridge.py status` 检测本机是否已配置 `DEEPSEEK_API_KEY`（绝不打印明文密钥）。若未配置或用户选择“不使用 DeepSeek / 纯原生蜂群模型”，则完全按原生 Swarm 流程运行，无任何报错或阻断。
 - **严禁泄露 API 密钥**：
   - 严禁读取并回显 `DEEPSEEK_API_KEY` 明文值（禁止 `echo`、禁止打印环境变量值）。
   - 严禁将任何 API Key 写入 `.swarm_l/` 文档、`plugin.json`、消息板、子智能体 `brief` 或任何 Git 跟踪文件。
-  - `.swarm_l/PROGRESS.md` 与 `HANDOFF.md` 中**仅记录“是否启用 DeepSeek 及用途范围”**，绝不记录密钥本身。
+  - `.swarm_l/PROGRESS.md` 与 `HANDOFF.md` 中**仅记录“是否启用 DeepSeek、用途范围与已锁定 DeepSeek 模型 ID”**，绝不记录密钥本身。
 
 ---
 
@@ -146,10 +154,10 @@ description: >-
      1. **子代理模型**（基于真实可用列表）
      2. **子代理思考强度**（基于所选模型支持的档位，如 XHigh / High / Medium / Low）
      3. **验收拍板模式**（模式 A 用户拍板 / 模式 B 自动推进）
-     4. **（条件性 · 仅当本阶段包含「高并发重复性批量任务」或「代码/图片最终审查」时才附加此题；若不包含则绝不显示）** 先静默运行 `deepseek_bridge.py status`，在对应白名单环节提供可选开关：
-        - 仅使用原生蜂群模型（默认）
-        - 启用可选 DeepSeek API（仅用于代码/图片终审，或本阶段的高并发重复性批量子任务）
-   - 收到用户确认后，记下确切的 `<USER_MODEL_ID>`、`<USER_MODEL_DISPLAY>` 与 `<THINKING_EFFORT>`。
+     4. **（条件性 · 仅当本阶段包含「高并发重复性批量任务」或「代码/图片最终审查」时才附加此题；若不包含则绝不显示）** 先静默运行 `deepseek_bridge.py status` 与（若已配置）`deepseek_bridge.py models`，在对应白名单环节提供可选开关，并**一并让用户明确选定具体要调用的 DeepSeek 模型**（标注推荐主力模型如 `deepseek-flash`，并标明已淘汰模型如 `deepseek-v4-pro` 默认拦截、不建议选用）：
+        - 仅使用原生蜂群模型（不启用 DeepSeek）
+        - 启用 DeepSeek（并显式选定具体 `<USER_DEEPSEEK_MODEL_ID>`，仅用于代码/图片终审或本阶段高并发重复批量任务）
+   - 收到用户确认后，记下确切的 `<USER_MODEL_ID>`、`<USER_MODEL_DISPLAY>`、`<THINKING_EFFORT>` 及（若启用）`<USER_DEEPSEEK_MODEL_ID>`。
 3. **初始化 `.swarm_l/` 目录**：参考 `resources/` 下 4 个模板创建：
    - `.swarm_l/PLAN.md`（写入用户提供的完整策划方案）
    - `.swarm_l/PROGRESS.md`（参考 [PROGRESS.template.md](./resources/PROGRESS.template.md)，填入用户选定的模型与思考强度）
@@ -165,9 +173,9 @@ description: >-
 ### 场景 B：推进与收口当前阶段（含可选代码/图片终审）
 1. 使用 `swarm_wait{since:N}` 与 `read_board{since:N}` 跟踪进度，协调执行者与验收者闭环。
 2. **最终蜂群验收审查（条件性 DeepSeek 终审可选项）**：
-   - **仅当**本阶段待验收的交付物属于**纯代码**或**图片/UI 视觉截图**，且尚未确认是否追加 DeepSeek 终审时：可先运行 `deepseek_bridge.py status`，若已配置则向用户提供一次可选项（`仅使用原生蜂群验收` vs `追加 DeepSeek API 代码/图片最终审查`）；若未配置则不打扰、直接按原生验收执行。
+   - **仅当**本阶段待验收的交付物属于**纯代码**或**图片/UI 视觉截图**，且尚未确认是否追加 DeepSeek 终审（或尚未锁定 DeepSeek 模型）时：先运行 `deepseek_bridge.py status` 与 `deepseek_bridge.py models`，若已配置则通过 `ask_question` 向用户提供可选项，并**必须让用户显式选定具体 DeepSeek 模型**（如 `deepseek-flash`，标明 `deepseek-v4-pro` 等旧模型已淘汰且默认拦截）；若未配置则不打扰、直接按原生验收执行。
    - **若本阶段交付物不是代码或图片**（如 3D 场景物理、动画骨骼实测、音频/视频、文档/策划等）：**严禁提供 DeepSeek 选项**，直接由原生蜂群验收者验收。
-   - 若用户明确选用 DeepSeek 终审，由验收者调用 `deepseek_bridge.py verify-code` 或 `verify-image` 产出审查报告并汇总至终审结论（注意：涉及本地构建测试/运行时检查仍须由原生 Swarm 验收者完成，DeepSeek 仅负责代码静态审查与图片视觉审查）。
+   - 若用户明确选用 DeepSeek 终审，由验收者**显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`** 调用 `deepseek_bridge.py verify-code` 或 `verify-image` 产出审查报告并汇总至终审结论（注意：涉及本地构建测试/运行时检查仍须由原生 Swarm 验收者完成，DeepSeek 仅负责代码静态审查与图片视觉审查）。
 3. 验收者确认通过（且检查过 `deliverables/` 纯净、`MANIFEST.md` ≤1 页无聊天垃圾）后：
    - **模式 A**：向用户展示本阶段精简验收摘要与成品清单，等待用户确认通过。
    - **模式 B**：直接通过。
@@ -198,5 +206,5 @@ description: >-
 2. **拉起新蜂群前确认模型与思考强度**：
    - 调用 `swarm{action:"models", all:true}` 获取当前可用模型与思考强度列表。
    - 用 3–5 行向用户确认当前进度快照（已完成到哪一步、接下来要开哪一步、验收模式），并同时用 `ask_question` 询问本阶段子代理的**模型与思考强度**（将交接单里记录的上次配置放在首位 `(Recommended)` 方便一键沿用，也可自由切换）。
-   - **仅当**即将启动的新阶段属于**高并发重复性批量任务**或包含**代码/图片终审**时，才附带询问是否启用可选的 DeepSeek API 接口；其他任务不提供该选项。
+   - **仅当**即将启动的新阶段属于**高并发重复性批量任务**或包含**代码/图片终审**时，才先查 `deepseek_bridge.py models` 并附带询问是否启用可选的 DeepSeek API 接口及**具体要锁定的 DeepSeek 模型**（可一键沿用上次模型或重选，默认拦截淘汰模型）；其他任务不提供该选项。
 3. 收到用户确认后，若模型/思考强度有变更则同步更新 `.swarm_l/PROGRESS.md` 与 `.swarm_l/HANDOFF.md`，立即按确认后的 `<USER_MODEL_ID>` 拉起全新子智能体开干（只把允许按需查阅的前序 `MANIFEST.md` 路径表写入 brief，强调“非必要不读取、严禁复验前序阶段”）。

@@ -38,10 +38,7 @@
 ```json
 {
   "deepseek_api_key": "<your-key>",
-  "deepseek_base_url": "https://api.deepseek.com",
-  "deepseek_code_model": "deepseek-flash",
-  "deepseek_image_model": "deepseek-flash",
-  "deepseek_batch_model": "deepseek-flash"
+  "deepseek_base_url": "https://api.deepseek.com"
 }
 ```
 
@@ -50,9 +47,8 @@
 | :--- | :--- | :--- |
 | `DEEPSEEK_API_KEY` | 无（必填以启用） | DeepSeek API 密钥 |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | API 端点地址 |
-| `DEEPSEEK_CODE_MODEL` | `deepseek-flash` | 代码终审默认模型（亦可设为 `deepseek-v4-pro` 等） |
-| `DEEPSEEK_IMAGE_MODEL` | `deepseek-flash` | 图片/截图终审默认模型（须为支持多模态视觉输入的模型） |
-| `DEEPSEEK_BATCH_MODEL` | `deepseek-flash` | 高并发重复批量任务默认模型 |
+
+> **模型选择强制规则（`v1.2.1`）**：为避免静默误调用已淘汰或不符合预期的模型（例如 `deepseek-v4-pro`），`verify-code`、`verify-image`、`batch` 三个子命令**强制要求显式传入 `--model <用户确认的模型ID>`**（不提供静默默认）。调用前总管必须先运行 `deepseek_bridge.py models` 列出当前端点真实模型并让用户显式点选；且脚本默认拦截已知淘汰模型（如 `deepseek-v4-pro`），除非显式追加 `--allow-deprecated-model`。
 
 ---
 
@@ -60,11 +56,11 @@
 
 脚本仅依赖 Python 3 标准库，零第三方依赖，且内建密钥脱敏保护（任何 stdout/stderr/报错均绝不输出密钥原文）。
 
-### 3.1 检查接入状态（安全只读，不泄露密钥）
+### 3.1 检查接入状态与真实可用模型（安全只读，不泄露密钥）
 ```bash
 python <skill_dir>/scripts/deepseek_bridge.py status
 ```
-查看当前端点真实可用模型列表：
+查看当前端点真实可用模型列表（附带 `recommended` / `vision` / `deprecated` 提示）：
 ```bash
 python <skill_dir>/scripts/deepseek_bridge.py models
 ```
@@ -72,6 +68,7 @@ python <skill_dir>/scripts/deepseek_bridge.py models
 ### 3.2 最终蜂群验收审查 — 代码终审（`verify-code`）
 ```bash
 python <skill_dir>/scripts/deepseek_bridge.py verify-code \
+  --model deepseek-flash \
   --files src/auth.ts src/router.ts \
   --style-contract .swarm_l/STYLE_CONTRACT.md \
   --criteria "验证鉴权边界条件、错误处理与接口一致性" \
@@ -82,12 +79,13 @@ python <skill_dir>/scripts/deepseek_bridge.py verify-code \
 ### 3.3 最终蜂群验收审查 — 图片/截图终审（`verify-image`）
 ```bash
 python <skill_dir>/scripts/deepseek_bridge.py verify-image \
+  --model deepseek-flash \
   --images ui_home.png ui_settings.png \
   --style-contract .swarm_l/STYLE_CONTRACT.md \
   --criteria "检查深浅主题对比度、对齐排版、文字截断及是否符合 STYLE_CONTRACT 色板" \
   --output .swarm_l/artifacts/step_03_ui/deepseek_image_review.md
 ```
-> 注意：`verify-image` 会自动拒绝纯文本模型（如 `deepseek-v4-pro`），默认调用支持视觉多模态的 `deepseek-flash`（支持 PNG / JPEG / WebP / GIF）。
+> 注意：`verify-image` 会无条件拒绝纯文本模型（如 `deepseek-v4-pro`），且必须由用户显式确认支持视觉多模态的模型（如 `deepseek-flash`，支持 PNG / JPEG / WebP / GIF）。
 
 ### 3.4 高并发重复性批量任务（`batch`）
 准备每行一条独立任务的 JSONL 输入文件（例如 `batch_in.jsonl`）：
@@ -100,6 +98,7 @@ python <skill_dir>/scripts/deepseek_bridge.py verify-image \
 执行高并发批处理（支持 `--resume` 断点续跑与 429/5xx 自动指数退避重试）：
 ```bash
 python <skill_dir>/scripts/deepseek_bridge.py batch \
+  --model deepseek-flash \
   --input batch_in.jsonl \
   --output batch_out.jsonl \
   --system "你是本地化批处理助手，只输出合法 JSON 对象，不加解释。" \

@@ -62,8 +62,9 @@
 - **交付物纯净隔离**：每个阶段的最终成品存放在 `.swarm_l/artifacts/step_XX_<slug>/deliverables/`，配套 ≤1 页极简索引 `MANIFEST.md`（严禁混入过程聊天或调试日志）。
 - **按需只读成品（Lazy Pull）**：后续阶段默认**零读取**前序目录；仅在实际联调或风格适配时按需查阅对应 `MANIFEST.md` 并只读调用现成成品。若发现上游阻塞性缺陷，通过 `@coordinator [upstream-defect]` 定向上报并由总管决策绕过或定向热修。
 
-### 4. 可选外部接口：DeepSeek API 增强适配（`v1.2.0`，未配置零影响）
+### 4. 可选外部接口：DeepSeek API 增强适配（`v1.2.1`，未配置零影响）
 - **纯可选扩展**：不接入 DeepSeek API 也能 100% 正常使用 `swarm.L` 全部功能，无任何报错或额外干扰。
+- **DeepSeek 模型先查后问 + 淘汰模型默认拦截（`v1.2.1`）**：在启用 DeepSeek 之前，总管必须先执行 `deepseek_bridge.py models` 获取账户实时可用模型列表，弹窗让你**显式选定具体要调用的 DeepSeek 模型**（置顶推荐主力模型 `deepseek-flash`，醒目标注 `deepseek-v4-pro` 等已淘汰模型）。桥接脚本强制要求每次显式传 `--model`（零静默默认），并**默认拦截已淘汰模型**，彻底杜绝误调过时模型。
 - **严格限定适用范围（其余任务一律不提供此选项）**：
   - ✅ **仅以下 2 类场景提供可选项**：
     1. **最终蜂群验收审查 — 仅限「代码」与「图片/UI 截图」**：静态代码/diff 漏洞与契约审查（`verify-code`）、UI 截图与视觉风格一致性审查（`verify-image`，默认调用支持多模态视觉的 `deepseek-flash`）。
