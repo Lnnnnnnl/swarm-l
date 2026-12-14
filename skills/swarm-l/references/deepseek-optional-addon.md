@@ -48,7 +48,9 @@
 | `DEEPSEEK_API_KEY` | 无（必填以启用） | DeepSeek API 密钥 |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | API 端点地址 |
 
-> **模型选择强制规则（`v1.2.1`）**：为避免静默误调用已淘汰或不符合预期的模型（例如 `deepseek-v4-pro`），`verify-code`、`verify-image`、`batch` 三个子命令**强制要求显式传入 `--model <用户确认的模型ID>`**（不提供静默默认）。调用前总管必须先运行 `deepseek_bridge.py models` 列出当前端点真实模型并让用户显式点选；且脚本默认拦截已知淘汰模型（如 `deepseek-v4-pro`），除非显式追加 `--allow-deprecated-model`。
+> **模型选择与思考强度规则（`v1.2.2`）**：
+> - 为避免静默误调用已淘汰或不符合预期的模型（例如 `deepseek-v4-pro`），`verify-code`、`verify-image`、`batch` 三个子命令**强制要求显式传入 `--model <用户确认的模型ID>`**（不提供静默默认），且默认拦截已知淘汰模型（除非显式追加 `--allow-deprecated-model`）。
+> - DeepSeek API 对 `deepseek-flash` 的服务端默认思考强度实际为 `high`（且 `xhigh` 会被映射为 `high`）。本脚本默认向所有三类命令显式写入 **`"reasoning_effort": "max"`** 以拉满思考深度；如需显式调整，可传入 `--reasoning-effort {max,high,low,none}`。
 
 ---
 

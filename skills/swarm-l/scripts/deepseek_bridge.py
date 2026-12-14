@@ -38,6 +38,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_BASE_URL = "https://api.deepseek.com"
 RECOMMENDED_MODEL = "deepseek-flash"
+DEFAULT_REASONING_EFFORT = "max"
+ALLOWED_REASONING_EFFORTS = ("max", "high", "low", "none")
 
 TEXT_ONLY_MODELS = {"deepseek-v4-pro"}
 DEPRECATED_MODELS = {
@@ -287,6 +289,8 @@ def cmd_status(_args: argparse.Namespace) -> int:
         "base_url": resolve_base_url(),
         "model_policy": "explicit --model required per call after user confirmation; deprecated models blocked by default",
         "recommended_model": RECOMMENDED_MODEL,
+        "default_reasoning_effort": DEFAULT_REASONING_EFFORT,
+        "supported_reasoning_efforts": list(ALLOWED_REASONING_EFFORTS),
         "deprecated_models_blocked_by_default": sorted(DEPRECATED_MODELS.keys()),
         "allowed_scopes": [
             "verify-code (final swarm code verification only)",
@@ -427,8 +431,10 @@ def cmd_verify_code(args: argparse.Namespace) -> int:
         user_parts.append(f"## Technical & Style Contract\n{style_contract}")
     user_parts.append(f"## Code Under Final Review\n{bundle}")
 
+    effort = args.reasoning_effort
     payload: Dict[str, Any] = {
         "model": model,
+        "reasoning_effort": effort,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": "\n\n".join(user_parts)},
@@ -439,14 +445,28 @@ def cmd_verify_code(args: argparse.Namespace) -> int:
     content, _ = extract_message_content(resp)
     usage = resp.get("usage") or {}
 
-    header = f"<!-- DeepSeek Optional Code Review | model={model} | usage={json.dumps(usage)} -->\n"
+    header = (
+        f"<!-- DeepSeek Optional Code Review | model={model} | "
+        f"reasoning_effort={effort} | usage={json.dumps(usage)} -->\n"
+    )
     report = header + content.strip() + "\n"
 
     if args.output:
         out_path = Path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(report, encoding="utf-8")
-        print(json.dumps({"status": "ok", "model": model, "output": str(out_path), "usage": usage}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "model": model,
+                    "reasoning_effort": effort,
+                    "output": str(out_path),
+                    "usage": usage,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(report)
 
@@ -507,8 +527,10 @@ def cmd_verify_image(args: argparse.Namespace) -> int:
         data_url = encode_image_data_url(Path(img_path_str))
         user_content.append({"type": "image_url", "image_url": {"url": data_url}})
 
+    effort = args.reasoning_effort
     payload: Dict[str, Any] = {
         "model": model,
+        "reasoning_effort": effort,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
@@ -519,14 +541,29 @@ def cmd_verify_image(args: argparse.Namespace) -> int:
     content, _ = extract_message_content(resp)
     usage = resp.get("usage") or {}
 
-    header = f"<!-- DeepSeek Optional Image Review | model={model} | images={len(args.images)} | usage={json.dumps(usage)} -->\n"
+    header = (
+        f"<!-- DeepSeek Optional Image Review | model={model} | "
+        f"reasoning_effort={effort} | images={len(args.images)} | usage={json.dumps(usage)} -->\n"
+    )
     report = header + content.strip() + "\n"
 
     if args.output:
         out_path = Path(args.output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(report, encoding="utf-8")
-        print(json.dumps({"status": "ok", "model": model, "images": len(args.images), "output": str(out_path), "usage": usage}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "model": model,
+                    "reasoning_effort": effort,
+                    "images": len(args.images),
+                    "output": str(out_path),
+                    "usage": usage,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(report)
 
@@ -557,11 +594,12 @@ def cmd_batch(args: argparse.Namespace) -> int:
         return 2
 
     model = args.model.strip()
+    effort = args.reasoning_effort
     system_prompt = load_text_or_file(args.system)
     concurrency = max(1, min(args.concurrency, 32))
 
     tasks: List[Dict[str, Any]] = []
-    for idx, line in enumerate(input_path.read_text(encoding="utf-8").splitlines(), start=1):
+    for idx, line in enumerate(input_path.read_text(encoding="utf-8-sig").splitlines(), start=1):
         stripped = line.strip()
         if not stripped:
             continue
@@ -597,6 +635,14 @@ def cmd_batch(args: argparse.Namespace) -> int:
         prompt_text = str(item.get("prompt", ""))
         item_images = item.get("images") or []
         item_model = str(item.get("model") or model).strip()
+        item_effort = str(item.get("reasoning_effort") or effort).strip().lower()
+        if item_effort not in ALLOWED_REASONING_EFFORTS:
+            return {
+                "id": item_id,
+                "ok": False,
+                "model": item_model,
+                "error": f"Unsupported reasoning_effort '{item_effort}'. Allowed: {', '.join(ALLOWED_REASONING_EFFORTS)}.",
+            }
 
         item_err = validate_requested_model(
             item_model,
@@ -618,13 +664,24 @@ def cmd_batch(args: argparse.Namespace) -> int:
         else:
             messages.append({"role": "user", "content": prompt_text})
 
-        payload: Dict[str, Any] = {"model": item_model, "messages": messages}
+        payload: Dict[str, Any] = {
+            "model": item_model,
+            "reasoning_effort": item_effort,
+            "messages": messages,
+        }
         try:
             resp = api_request("POST", "chat/completions", key, payload=payload, timeout=args.timeout, retries=args.retries)
             content, _ = extract_message_content(resp)
-            return {"id": item_id, "ok": True, "model": item_model, "content": content, "usage": resp.get("usage") or {}}
+            return {
+                "id": item_id,
+                "ok": True,
+                "model": item_model,
+                "reasoning_effort": item_effort,
+                "content": content,
+                "usage": resp.get("usage") or {},
+            }
         except Exception as exc:
-            return {"id": item_id, "ok": False, "model": item_model, "error": redact(str(exc), key)}
+            return {"id": item_id, "ok": False, "model": item_model, "reasoning_effort": item_effort, "error": redact(str(exc), key)}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
         future_map = {pool.submit(run_one, item): item for item in pending}
@@ -647,6 +704,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
         "failed": failed,
         "concurrency": concurrency,
         "model": model,
+        "reasoning_effort": effort,
         "output": str(output_path),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
@@ -669,6 +727,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_code = sub.add_parser("verify-code", help="Run optional final swarm CODE verification via DeepSeek API.")
     p_code.add_argument("--model", required=True, help="Explicit user-confirmed DeepSeek model ID (run `models` first).")
+    p_code.add_argument(
+        "--reasoning-effort",
+        choices=ALLOWED_REASONING_EFFORTS,
+        default=DEFAULT_REASONING_EFFORT,
+        help=f"DeepSeek reasoning effort (default: {DEFAULT_REASONING_EFFORT}).",
+    )
     p_code.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
     p_code.add_argument("--files", nargs="*", help="Source code file paths to review.")
     p_code.add_argument("--diff", help="Path to a unified diff file.")
@@ -683,6 +747,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_img = sub.add_parser("verify-image", help="Run optional final swarm IMAGE/UI screenshot verification via DeepSeek API.")
     p_img.add_argument("--model", required=True, help="Explicit user-confirmed multimodal DeepSeek model ID (run `models` first).")
+    p_img.add_argument(
+        "--reasoning-effort",
+        choices=ALLOWED_REASONING_EFFORTS,
+        default=DEFAULT_REASONING_EFFORT,
+        help=f"DeepSeek reasoning effort (default: {DEFAULT_REASONING_EFFORT}).",
+    )
     p_img.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
     p_img.add_argument("--images", nargs="+", required=True, help="Local image paths (PNG/JPEG/WebP/GIF).")
     p_img.add_argument("--criteria", help="Visual acceptance criteria text or @path/to/file.md.")
@@ -694,8 +764,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_batch = sub.add_parser("batch", help="Run high-concurrency repetitive batch tasks via DeepSeek API.")
     p_batch.add_argument("--model", required=True, help="Explicit user-confirmed DeepSeek model ID (run `models` first).")
+    p_batch.add_argument(
+        "--reasoning-effort",
+        choices=ALLOWED_REASONING_EFFORTS,
+        default=DEFAULT_REASONING_EFFORT,
+        help=f"DeepSeek reasoning effort (default: {DEFAULT_REASONING_EFFORT}).",
+    )
     p_batch.add_argument("--allow-deprecated-model", action="store_true", help="Explicit opt-in override for deprecated models.")
-    p_batch.add_argument("--input", required=True, help="Input JSONL file (each line: {id, prompt, images?}).")
+    p_batch.add_argument("--input", required=True, help="Input JSONL file (each line: {id, prompt, images?, reasoning_effort?}).")
     p_batch.add_argument("--output", required=True, help="Output JSONL file.")
     p_batch.add_argument("--system", help="Shared system prompt text or @path/to/file.md.")
     p_batch.add_argument("--concurrency", type=int, default=8, help="Max concurrent API requests (1-32, default 8).")

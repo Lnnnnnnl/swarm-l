@@ -1,8 +1,8 @@
 {
   "name": "swarm-l",
   "displayName": "swarm.L",
-  "version": "1.2.1",
-  "description": "Long-horizon project orchestration extension for Swarm: prompts you to choose worker models and thinking effort before launching each swarm, enforces your choice with zero silent downgrades, tracks plan progress with 【已完成】 stamps, isolates deliverables in .swarm_l/ for 3-file cross-window handoffs, and includes an optional DeepSeek API interface with mandatory user model selection (blocking deprecated models by default), strictly scoped to final code/image verification and high-concurrency repetitive batch work.",
+  "version": "1.2.2",
+  "description": "Long-horizon project orchestration extension for Swarm: prompts you to choose worker models and thinking effort before launching each swarm, enforces your choice with zero silent downgrades, tracks plan progress with 【已完成】 stamps, isolates deliverables in .swarm_l/ for 3-file cross-window handoffs, and includes an optional DeepSeek API interface with mandatory user model selection, default max reasoning effort, and deprecated-model blocking, strictly scoped to final code/image verification and high-concurrency repetitive batch work.",
   "author": {
     "name": "Lnnnnnnl",
     "url": "https://github.com/Lnnnnnnl"

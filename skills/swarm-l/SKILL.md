@@ -108,7 +108,7 @@ description: >-
   - 通过 `ask_question` 明确列出当前可用的 DeepSeek 模型供用户选择（将最新推荐主力模型如 `deepseek-flash` 置顶标注 `(Recommended)`；对已知淘汰/旧版纯文本模型如 `deepseek-v4-pro` 必须醒目标注「已淘汰/不推荐」甚至说明默认拦截）。
   - 严禁未经用户确认就擅自决定或静默切换 DeepSeek 模型！
   - 用户拍板后，将确切的 `<USER_DEEPSEEK_MODEL_ID>` 写入 `.swarm_l/PROGRESS.md` 与 `.swarm_l/HANDOFF.md`（仅记录模型 ID，严禁记录 API Key）。
-- **工具层硬锁定**：`deepseek_bridge.py` 的 `verify-code`、`verify-image`、`batch` 均**强制要求显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`**（不提供静默默认），且**默认直接拦截 `deepseek-v4-pro` 等已淘汰模型**（除非用户在命令行显式追加 `--allow-deprecated-model`）。跨阶段或换窗口续跑再次启用 DeepSeek 时，同样须确认沿用上次锁定的 DeepSeek 模型还是重新选择。
+- **工具层硬锁定与默认 `max` 思考强度**：`deepseek_bridge.py` 的 `verify-code`、`verify-image`、`batch` 均**强制要求显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`**（不提供静默默认），**默认显式写入 `"reasoning_effort": "max"`**（避免 DeepSeek API 服务端默认落到 `high`；如需调整可显式传 `--reasoning-effort {max,high,low,none}`），且**默认直接拦截 `deepseek-v4-pro` 等已淘汰模型**（除非用户在命令行显式追加 `--allow-deprecated-model`）。跨阶段或换窗口续跑再次启用 DeepSeek 时，同样须确认沿用上次锁定的 DeepSeek 模型还是重新选择。
 
 ### 3. 零影响降级与密钥安全铁律
 - **未配置零影响**：在符合白名单的场景下，先运行 `python <skill_dir>/scripts/deepseek_bridge.py status` 检测本机是否已配置 `DEEPSEEK_API_KEY`（绝不打印明文密钥）。若未配置或用户选择“不使用 DeepSeek / 纯原生蜂群模型”，则完全按原生 Swarm 流程运行，无任何报错或阻断。

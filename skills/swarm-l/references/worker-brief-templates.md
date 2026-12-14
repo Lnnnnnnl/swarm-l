@@ -71,11 +71,11 @@ You are this swarm's stall monitor. Load the swarm_monitor skill and follow it. 
 ```text
 【可选 DeepSeek API 最终审查附加要求（用户已显式启用并锁定模型）】
 1. 严禁打印、回显或写入 DEEPSEEK_API_KEY 到任何文件、日志或消息板。
-2. 严禁私自更换或降级 DeepSeek 模型！所有 DeepSeek CLI 调用必须显式传入用户选定的 `--model "<USER_DEEPSEEK_MODEL_ID>"`（如 `deepseek-flash`），禁止调用已淘汰模型。
+2. 严禁私自更换或降级 DeepSeek 模型或思考强度！所有 DeepSeek CLI 调用必须显式传入用户选定的 `--model "<USER_DEEPSEEK_MODEL_ID>"`（如 `deepseek-flash`），默认使用 `--reasoning-effort max`（除非用户另行指定），禁止调用已淘汰模型。
 3. 先运行 `python <swarm-l-skill-dir>/scripts/deepseek_bridge.py status` 确认接口已就绪（若未配置则直接跳过并在回报中注明“跳过 DeepSeek 终审”）。
 4. 按交付物类型调用对应终审命令（仅限代码或图片，严禁用于其他类型验收）：
-   - 代码终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-code --model "<USER_DEEPSEEK_MODEL_ID>" --files <文件列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<验收标准>" --output <报告路径>`
-   - 图片/UI 截图终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-image --model "<USER_DEEPSEEK_MODEL_ID>" --images <图片路径列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<视觉标准>" --output <报告路径>`
+   - 代码终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-code --model "<USER_DEEPSEEK_MODEL_ID>" --reasoning-effort max --files <文件列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<验收标准>" --output <报告路径>`
+   - 图片/UI 截图终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-image --model "<USER_DEEPSEEK_MODEL_ID>" --reasoning-effort max --images <图片路径列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<视觉标准>" --output <报告路径>`
 5. 将 DeepSeek 审查发现的 P0/P1 真实问题与你自身的本地编译/测试实测结果交叉核验：
    - 确认属实的缺陷直接 `@<author-name>` 要求修复；
    - 确认无误或误报已在终审摘要中说明后，再发 `@coordinator [done] ...`。
@@ -95,8 +95,8 @@ You are this swarm's stall monitor. Load the swarm_monitor skill and follow it. 
 
 【执行要求】
 1. 严禁打印、回显或记录 DEEPSEEK_API_KEY 明文；仅通过 `deepseek_bridge.py` 环境变量读取。
-2. 严禁私自切换 DeepSeek 模型；必须显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`。
+2. 严禁私自切换 DeepSeek 模型或私自降低思考强度；必须显式传入 `--model "<USER_DEEPSEEK_MODEL_ID>"`（`--reasoning-effort` 默认即为 `max`）。
 3. 先将待处理条目整理为干净的 JSONL（每行 `{"id":"...","prompt":"..."}`），并先抽样 3–5 条小批试跑校验格式。
-4. 校验无误后调用 `python <swarm-l-skill-dir>/scripts/deepseek_bridge.py batch --model "<USER_DEEPSEEK_MODEL_ID>" --input <in.jsonl> --output <out.jsonl> --system <@system.md> --concurrency 8 --resume` 执行全量高并发批处理。
+4. 校验无误后调用 `python <swarm-l-skill-dir>/scripts/deepseek_bridge.py batch --model "<USER_DEEPSEEK_MODEL_ID>" --reasoning-effort max --input <in.jsonl> --output <out.jsonl> --system <@system.md> --concurrency 8 --resume` 执行全量高并发批处理。
 5. 编写确定性校验脚本检查输出完整性（条数对齐、JSON/格式合法、无缺失 ID），整理纯净成品写入 `.swarm_l/artifacts/step_XX_<slug>/deliverables/` 与 `MANIFEST.md` 后回报 `@<verifier-name>` 或 `@coordinator [done] ...`。
 ```
