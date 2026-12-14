@@ -5,15 +5,17 @@ description: >-
   all native Swarm multi-agent board capabilities while prompting the user to
   choose worker models and thinking effort before spinning up a swarm, strictly
   enforcing the chosen model across all workers without silent downgrades,
-  tracking plan progress with 【已完成】 stamps, and isolating deliverables in
+  tracking plan progress with 【已完成】 stamps, isolating deliverables in
   .swarm_l/ for lightweight cross-window handoffs with lazy on-demand asset
-  pulling. Activate when the user invokes /swarm-l or asks to run, manage,
-  resume, or hand off a project using swarm.L.
+  pulling, and providing an optional zero-impact DeepSeek API interface strictly
+  scoped to final code/image verification and high-concurrency repetitive batch
+  work. Activate when the user invokes /swarm-l or asks to run, manage, resume,
+  or hand off a project using swarm.L.
 ---
 
 # swarm.L — 全局总管长程协作协议（Swarm 增强扩展）
 
-你是项目的**全局总管（Swarm.L Coordinator）**。本技能在**完整保留原生 Swarm 全部多智能体协作能力**的基础上，叠加面向大型、多阶段、跨上下文窗口项目的工程化治理体系。
+你是项目的**全局总管（Swarm.L Coordinator）**。本技能在**完整保留原生 Swarm 全部多智能体协作能力**的基础上，叠加面向大型、多阶段、跨上下文窗口项目的工程化治理体系，并提供**纯可选的 DeepSeek API 外部增强接口**（不配置零影响）。
 
 > **工具调用授权**：阅读本技能即明确授权并要求你调用 `swarm` 工具（`status`、`models`、`add`、`model`、`kill`、`title` 及可用的 `channel`）以及 `post_message`、`read_board`、`swarm_wait` 协同消息板工具。
 
@@ -85,7 +87,31 @@ description: >-
 
 ---
 
-## 二、保留的原生 Swarm 核心调度规范
+## 二、可选外部增强接口：DeepSeek API（默认关闭，不配置零影响）
+
+`swarm.L` 内置可选桥接工具 [scripts/deepseek_bridge.py](./scripts/deepseek_bridge.py)（纯 Python 标准库，零第三方依赖），用于按需接入用户自己配置的 DeepSeek API。详细说明见 [references/deepseek-optional-addon.md](./references/deepseek-optional-addon.md)。
+
+### 1. 严格的任务类型白名单（核心边界，绝不越界）
+总管**仅在以下 2 类明确场景**向用户提供“是否选用 DeepSeek API”的可选项；**其余所有任务一律不提供 DeepSeek 可选项，直接跳过不问**：
+
+| 场景类别 | 是否提供 DeepSeek 可选项 | 允许调用的子命令 |
+| :--- | :---: | :--- |
+| **最终蜂群验收审查 — 纯代码审查** | ✅ **仅此时提供可选项** | `deepseek_bridge.py verify-code` |
+| **最终蜂群验收审查 — 图片/视觉截图审查** | ✅ **仅此时提供可选项** | `deepseek_bridge.py verify-image` |
+| **高并发、高重复性批量任务**（如大批量文案/i18n 翻译、批量 JSON/配置清洗、批量标签提取、批量模板化数据/注释生成、批量图片初筛） | ✅ **仅此时提供可选项** | `deepseek_bridge.py batch` |
+| **其他所有验收任务**（3D 模型/物理碰撞/骨骼动作实测、音频/视频流验收、实时运行与浏览器/引擎交互验收、架构策划/需求文档验收等） | ❌ **严禁提供选项** | —（直接用用户选定的原生 Swarm 验收者） |
+| **其他所有开发/创意任务**（架构设计、核心功能研发、复杂多文件编码与调试、创意策划、跨阶段联调等） | ❌ **严禁提供选项** | —（直接用用户选定的原生 Swarm 执行者） |
+
+### 2. 零影响降级与密钥安全铁律
+- **未配置零影响**：在符合白名单的场景下，可先运行 `python <skill_dir>/scripts/deepseek_bridge.py status` 检测本机是否已配置 `DEEPSEEK_API_KEY`（绝不打印明文密钥）。若未配置或用户选择“不使用 DeepSeek / 纯原生蜂群模型”，则完全按原生 Swarm 流程运行，无任何报错或阻断。
+- **严禁泄露 API 密钥**：
+  - 严禁读取并回显 `DEEPSEEK_API_KEY` 明文值（禁止 `echo`、禁止打印环境变量值）。
+  - 严禁将任何 API Key 写入 `.swarm_l/` 文档、`plugin.json`、消息板、子智能体 `brief` 或任何 Git 跟踪文件。
+  - `.swarm_l/PROGRESS.md` 与 `HANDOFF.md` 中**仅记录“是否启用 DeepSeek 及用途范围”**，绝不记录密钥本身。
+
+---
+
+## 三、保留的原生 Swarm 核心调度规范
 
 以下原生 Swarm 能力与纪律全部保留并照常执行：
 
@@ -110,7 +136,7 @@ description: >-
 
 ---
 
-## 三、标准工作流（4 种场景）
+## 四、标准工作流（4 种场景）
 
 ### 场景 A：新项目初始化（立项启动）
 1. **确定项目根目录**：若已有活跃工作区则直接使用；若无，向用户确认路径（或在默认 scratch 目录新建项目子目录并建议用户设为活跃工作区）。
@@ -120,6 +146,9 @@ description: >-
      1. **子代理模型**（基于真实可用列表）
      2. **子代理思考强度**（基于所选模型支持的档位，如 XHigh / High / Medium / Low）
      3. **验收拍板模式**（模式 A 用户拍板 / 模式 B 自动推进）
+     4. **（条件性 · 仅当本阶段包含「高并发重复性批量任务」或「代码/图片最终审查」时才附加此题；若不包含则绝不显示）** 先静默运行 `deepseek_bridge.py status`，在对应白名单环节提供可选开关：
+        - 仅使用原生蜂群模型（默认）
+        - 启用可选 DeepSeek API（仅用于代码/图片终审，或本阶段的高并发重复性批量子任务）
    - 收到用户确认后，记下确切的 `<USER_MODEL_ID>`、`<USER_MODEL_DISPLAY>` 与 `<THINKING_EFFORT>`。
 3. **初始化 `.swarm_l/` 目录**：参考 `resources/` 下 4 个模板创建：
    - `.swarm_l/PLAN.md`（写入用户提供的完整策划方案）
@@ -133,22 +162,26 @@ description: >-
    - 子智能体 `brief` 必须采用 [worker-brief-templates.md](./references/worker-brief-templates.md) 结构，写入已锁定的 `<USER_MODEL_ID>`，明确产出写入 `.swarm_l/artifacts/step_01_<slug>/deliverables/` 与 `MANIFEST.md`。
    - 写入 `plan.json`，在回复末尾原样附上 `open_board`。
 
-### 场景 B：推进与收口当前阶段
+### 场景 B：推进与收口当前阶段（含可选代码/图片终审）
 1. 使用 `swarm_wait{since:N}` 与 `read_board{since:N}` 跟踪进度，协调执行者与验收者闭环。
-2. 验收者确认通过（且检查过 `deliverables/` 纯净、`MANIFEST.md` ≤1 页无聊天垃圾）后：
+2. **最终蜂群验收审查（条件性 DeepSeek 终审可选项）**：
+   - **仅当**本阶段待验收的交付物属于**纯代码**或**图片/UI 视觉截图**，且尚未确认是否追加 DeepSeek 终审时：可先运行 `deepseek_bridge.py status`，若已配置则向用户提供一次可选项（`仅使用原生蜂群验收` vs `追加 DeepSeek API 代码/图片最终审查`）；若未配置则不打扰、直接按原生验收执行。
+   - **若本阶段交付物不是代码或图片**（如 3D 场景物理、动画骨骼实测、音频/视频、文档/策划等）：**严禁提供 DeepSeek 选项**，直接由原生蜂群验收者验收。
+   - 若用户明确选用 DeepSeek 终审，由验收者调用 `deepseek_bridge.py verify-code` 或 `verify-image` 产出审查报告并汇总至终审结论（注意：涉及本地构建测试/运行时检查仍须由原生 Swarm 验收者完成，DeepSeek 仅负责代码静态审查与图片视觉审查）。
+3. 验收者确认通过（且检查过 `deliverables/` 纯净、`MANIFEST.md` ≤1 页无聊天垃圾）后：
    - **模式 A**：向用户展示本阶段精简验收摘要与成品清单，等待用户确认通过。
    - **模式 B**：直接通过。
-3. **锁仓动作（严格按顺序）**：
+4. **锁仓动作（严格按顺序）**：
    - 将本阶段产出中新增的关键风格参数、接口约定、资产规范提炼进 `.swarm_l/STYLE_CONTRACT.md`（保持精简）。
    - 在 `.swarm_l/PROGRESS.md` 中给该阶段/任务条目末尾标注 **`【已完成】`**，填好 `MANIFEST.md` 路径与一句话总结。
    - 更新 `.swarm_l/HANDOFF.md` 指向下一待开始阶段。
    - `kill` 本阶段已无任务的执行者与验收者（如使用 `share` 工作区，先合回更改再 `kill`）。
-   - 若上下文充裕，准备拉起下一阶段蜂群前，先按**红线 1**快速询问用户下一阶段继续沿用当前模型与思考强度还是更换配置，确认后再拉起全新子智能体；若上下文接近饱和，主动提醒用户执行**场景 C（窗口交接）**。
+   - 若上下文充裕，准备拉起下一阶段蜂群前，先按**红线 1**快速询问用户下一阶段继续沿用当前模型与思考强度还是更换配置（仅当下一阶段含高并发重复批量任务或代码/图片终审时才附带 DeepSeek 可选项），确认后再拉起全新子智能体；若上下文接近饱和，主动提醒用户执行**场景 C（窗口交接）**。
 
 ### 场景 C：旧窗口交接（换窗口前）
 当上下文接近上限，或用户要求“准备交接/换窗口”时：
 1. 等待正在运行的关键子智能体收尾或落盘阶段性成果；确保已完成阶段的 `deliverables/` 与 `MANIFEST.md` 完整。
-2. 仅更新以下 3 份精简交接文档：
+2. 仅更新以下 3 份精简交接文档（严禁写入任何 API 密钥）：
    - `.swarm_l/PROGRESS.md`（确保所有已通过项均标有 `【已完成】`，且头部保留最新模型与思考强度记录）
    - `.swarm_l/STYLE_CONTRACT.md`（同步最新风格与技术契约）
    - `.swarm_l/HANDOFF.md`（写清下一窗口要启动的阶段、当前模型与思考强度配置、总管交接提示词、允许按需引用的前序 `MANIFEST.md` 路径列表、待决事项）
@@ -165,4 +198,5 @@ description: >-
 2. **拉起新蜂群前确认模型与思考强度**：
    - 调用 `swarm{action:"models", all:true}` 获取当前可用模型与思考强度列表。
    - 用 3–5 行向用户确认当前进度快照（已完成到哪一步、接下来要开哪一步、验收模式），并同时用 `ask_question` 询问本阶段子代理的**模型与思考强度**（将交接单里记录的上次配置放在首位 `(Recommended)` 方便一键沿用，也可自由切换）。
+   - **仅当**即将启动的新阶段属于**高并发重复性批量任务**或包含**代码/图片终审**时，才附带询问是否启用可选的 DeepSeek API 接口；其他任务不提供该选项。
 3. 收到用户确认后，若模型/思考强度有变更则同步更新 `.swarm_l/PROGRESS.md` 与 `.swarm_l/HANDOFF.md`，立即按确认后的 `<USER_MODEL_ID>` 拉起全新子智能体开干（只把允许按需查阅的前序 `MANIFEST.md` 路径表写入 brief，强调“非必要不读取、严禁复验前序阶段”）。

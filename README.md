@@ -21,7 +21,7 @@
 
 ---
 
-**swarm.L** is a non-invasive governance plugin for **Google Antigravity's native `/swarm`**. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding interactive worker model & thinking-effort selection, strict anti-downgrade locking, frozen milestone tracking, and 3-file cross-window handoffs—built specifically for large, multi-phase AI agent projects that outgrow a single conversation window.
+**swarm.L** is a non-invasive governance plugin for **Google Antigravity's native `/swarm`**. It preserves **100% of native Swarm's multi-agent message-board collaboration** while adding interactive worker model & thinking-effort selection, strict anti-downgrade locking, frozen milestone tracking, 3-file cross-window handoffs, and an **optional zero-impact DeepSeek API add-on** strictly scoped to final code/image verification and high-concurrency repetitive batch work.
 
 > Native `/swarm` stays 100% untouched. Use `/swarm` for quick ad-hoc swarms, and invoke `/swarm-l` whenever you need disciplined, multi-window project orchestration.
 
@@ -29,7 +29,7 @@
 
 ## Why swarm.L? (Native `/swarm` vs `swarm.L`)
 
-Long-running multi-agent projects often break down in three predictable ways: **context bloat** across windows, **uncontrolled or silently downgraded worker models**, and **wasteful re-verification** of already-finished work. `swarm.L` solves all three by design:
+Long-running multi-agent projects often break down in predictable ways: **context bloat** across windows, **uncontrolled or silently downgraded worker models**, and **wasteful re-verification** of already-finished work. `swarm.L` solves all of them by design:
 
 | Dimension | Native `/swarm` | `swarm.L` (`/swarm-l`) |
 | :--- | :--- | :--- |
@@ -39,10 +39,11 @@ Long-running multi-agent projects often break down in three predictable ways: **
 | **Cross-window handoff** | Manual recap / re-reading long history | **3-file lightweight handoff** (`PROGRESS.md`, `STYLE_CONTRACT.md`, `HANDOFF.md`) + 3-line resume prompt |
 | **Deliverable isolation** | Mixed across chat & repo | Isolated per-stage `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + concise ≤1-page `MANIFEST.md` |
 | **Prior-stage reads** | Workers often re-read & re-verify past work | **Zero re-read / zero re-verify** on frozen stages; **Lazy Pull** read-only assets only when integration or style matching requires it |
+| **Optional DeepSeek API add-on** | Not included | **Opt-in & zero-impact**: strictly gated to **final code/image review** and **high-concurrency repetitive batches**; completely invisible & unused on all other tasks or when unconfigured |
 
 ---
 
-## Core Capabilities (The 3 Hard Guardrails)
+## Core Capabilities (The 3 Hard Guardrails + Optional DeepSeek Add-on)
 
 ### 1. Interactive Model & Thinking-Effort Selection + Strict Lock
 - **Pre-launch prompt**: Before spinning up a swarm (at project kickoff, new stage launch, or cross-window resume), the Coordinator calls `swarm{action:"models", all:true}` to inspect real available models and prompts you to choose both the **Worker Model** and **Thinking Effort** (e.g., `XHigh` / `High` / `Medium` / `Low`, with an easy 1-click option to keep your previous stage's choice on resume—or switch per stage/role).
@@ -61,6 +62,16 @@ Long-running multi-agent projects often break down in three predictable ways: **
 - **Clean artifact isolation**: Each stage stores final deliverables in `.swarm_l/artifacts/step_XX_<slug>/deliverables/` paired with a ≤1-page `MANIFEST.md` (zero chat dumps or temp logs).
 - **Lazy Pull (on-demand asset reading)**: Downstream agents work independently from their Brief + `STYLE_CONTRACT.md`. Only when integration debugging or visual/style alignment requires it do they consult a prior `MANIFEST.md` and read finished deliverables (read-only). Blocking upstream defects are escalated via `@coordinator [upstream-defect]`.
 
+### 4. Optional External Interface: DeepSeek API (`v1.2.0`, Opt-in & Zero-Impact)
+- **Completely optional**: Works out of the box **without** a DeepSeek API key. If `DEEPSEEK_API_KEY` is not set (or you decline), `swarm.L` runs 100% natively with zero friction.
+- **Strict task-type gating** (never offered on ineligible work):
+  - ✅ **Offered ONLY for**:
+    1. **Final swarm review — Code verification** (`verify-code`): static code/diff bug, security, and contract review.
+    2. **Final swarm review — Image / UI screenshot verification** (`verify-image`): visual layout, readability, artifact, and style-contract review via multimodal DeepSeek (`deepseek-flash`).
+    3. **High-concurrency repetitive batch work** (`batch`): independent templated batch jobs (e.g., bulk i18n translation, batch JSON/config normalization, bulk tagging, repetitive boilerplate extraction) with concurrency & `--resume`.
+  - ❌ **NEVER offered for**: 3D/physics/animation runtime verification, audio/video review, interactive browser/engine debugging, architecture design, core feature implementation, creative work, or complex multi-file debugging.
+- **Zero-dependency & secret-safe CLI**: Bundled at `skills/swarm-l/scripts/deepseek_bridge.py` (Python 3 standard library only). Reads `DEEPSEEK_API_KEY` strictly from environment variables (or untracked `~/.gemini/config/swarm-l.local.json`) and **never prints, logs, or commits your key**. See [deepseek-optional-addon.md](./skills/swarm-l/references/deepseek-optional-addon.md).
+
 ---
 
 ## Workflow Architecture
@@ -69,6 +80,7 @@ Long-running multi-agent projects often break down in three predictable ways: **
 flowchart LR
     U["User Project Plan"] --> C1["Window 1: Swarm.L Coordinator"]
     C1 -->|"Ask User: Model + Thinking Effort"| W1["Step 01 Authors & Verifier"]
+    W1 -.->|"Opt-in ONLY: Code/Image Final Review or Repetitive Batch"| DS["Optional DeepSeek API Bridge"]
     W1 -->|"Pure deliverables + MANIFEST.md"| A1[".swarm_l/artifacts/step_01/"]
     A1 -->|"Verified & Frozen 【已完成】"| H["3 Handoff Files: PROGRESS + STYLE_CONTRACT + HANDOFF"]
     H -->|"Read ONLY 3 files"| C2["Window 2: New Coordinator"]
@@ -80,8 +92,8 @@ flowchart LR
 
 ## Best-Fit Use Cases
 
-- **Multi-stage Game & 3D Pipelines** (Godot, Unity, Blender): Step 01 scene & environment modeling → Step 02 character rigging & animation → Step 03 UI & HUD matching existing visual style via `STYLE_CONTRACT.md` + Lazy Pull.
-- **Large Full-Stack Applications**: Database schema & API contracts → Backend services → Frontend components → E2E verification across separate context windows without architectural drift.
+- **Multi-stage Game & 3D Pipelines** (Godot, Unity, Blender): Step 01 scene & environment modeling → Step 02 character rigging & animation → Step 03 UI & HUD matching existing visual style via `STYLE_CONTRACT.md` + Lazy Pull (with optional DeepSeek visual screenshot review on Step 03 UI).
+- **Large Full-Stack Applications**: Database schema & API contracts → Backend services → Frontend components → E2E verification across separate context windows without architectural drift (with optional DeepSeek final code review or bulk i18n batching).
 - **Complex Research & Engineering Refactors**: Incremental module-by-module migrations where verified modules must stay frozen while later modules build on top of clean manifests.
 
 ---
@@ -112,6 +124,23 @@ Clone into your repository's `.agents/plugins/` folder so every teammate gets `s
 ```bash
 git clone https://github.com/Lnnnnnnl/swarm-l.git .agents/plugins/swarm-l
 ```
+
+### Optional: Configure DeepSeek API (Skip if Not Needed)
+
+Set `DEEPSEEK_API_KEY` as a local environment variable (never commit keys into any repository):
+
+- **Windows (PowerShell)**:
+  ```powershell
+  [Environment]::SetEnvironmentVariable("DEEPSEEK_API_KEY", "<your-deepseek-api-key>", "User")
+  ```
+- **macOS / Linux**:
+  ```bash
+  export DEEPSEEK_API_KEY="<your-deepseek-api-key>"
+  ```
+- **Verify safely** (never prints your key):
+  ```bash
+  python ~/.gemini/config/plugins/swarm-l/skills/swarm-l/scripts/deepseek_bridge.py status
+  ```
 
 ### Verify Installation
 
@@ -182,9 +211,12 @@ swarm-l/
 └── skills/
     └── swarm-l/
         ├── SKILL.md                                # Core Swarm.L coordinator protocol
+        ├── scripts/
+        │   └── deepseek_bridge.py                  # Optional DeepSeek API CLI (code/image review & repetitive batch)
         ├── references/
+        │   ├── deepseek-optional-addon.md          # Optional DeepSeek scope rules, setup & security guide
         │   ├── handoff-protocol.md                 # Artifact isolation, Lazy Pull & defect escalation
-        │   └── worker-brief-templates.md           # Author, Verifier & Monitor brief templates
+        │   └── worker-brief-templates.md           # Author, Verifier, Monitor & optional DeepSeek brief templates
         └── resources/
             ├── HANDOFF.template.md                 # Window handoff template
             ├── MANIFEST.template.md                # Stage manifest template
@@ -198,12 +230,14 @@ swarm-l/
 
 - **Does `swarm.L` modify or override native `/swarm`?**
   No. Native `/swarm` keeps working exactly as before. `swarm.L` is strictly opt-in via `/swarm-l`.
+- **Do I need a DeepSeek API key to use `swarm.L`?**
+  No! The DeepSeek interface is 100% optional. Without `DEEPSEEK_API_KEY`, `swarm.L` works seamlessly with native Antigravity Swarm models alone.
+- **When does `swarm.L` offer the DeepSeek option?**
+  **Strictly** in two cases: (1) final swarm review of **code** or **images/UI screenshots**, and (2) **high-concurrency repetitive batch** subtasks. For all other work (3D/physics/animation verification, architecture, core coding, creative design, interactive debugging), the DeepSeek option is intentionally never shown.
 - **How do I choose or change the worker model and thinking effort?**
-  You don't need to edit any files! Since `v1.1.0`, `swarm.L` automatically calls `swarm{action:"models", all:true}` and asks you to choose the **Worker Model** and **Thinking Effort** before launching a swarm (and gives you a 1-click option to keep or switch models on each new phase/window).
+  You don't need to edit any files! `swarm.L` automatically calls `swarm{action:"models", all:true}` and asks you to choose the **Worker Model** and **Thinking Effort** before launching a swarm (and gives you a 1-click option to keep or switch models on each new phase/window).
 - **Can I assign different models to authors vs. verifiers?**
   Yes! When prompted before launching the swarm, simply specify per-role preferences (e.g., high-thinking flagship for Verifier, fast model for simple Authors) and the Coordinator will lock each role accordingly.
-- **Does it work with English projects?**
-  Yes! Although the core protocol and templates are written in Simplified Chinese (optimized for Chinese & bilingual workflows), Antigravity models follow the protocol seamlessly on both English and Chinese codebases. English prompt pack PRs are also welcome!
 
 ---
 

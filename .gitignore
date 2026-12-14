@@ -10,6 +10,20 @@ desktop.ini
 # Runtime swarm.L handoff directory (generated inside user projects)
 .swarm_l/
 
+# Local secrets & API configuration (NEVER commit)
+.env
+.env.*
+*.local.json
+*.key
+*.pem
+*.secret
+deepseek*.json
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
 # Logs & temporary files
 *.log
 *.tmp

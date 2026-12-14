@@ -21,7 +21,7 @@
 
 ---
 
-**swarm.L** 是 **Google Antigravity 原生 `/swarm`** 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加**拉起蜂群前交互式选择子代理模型与思考强度**、防静默降级锁定、策划方案进度冻结、成果物隔离以及三文件跨窗口轻交接体系——专为会撑爆单个上下文窗口的大型、多阶段工程与创意项目而生。
+**swarm.L** 是 **Google Antigravity 原生 `/swarm`** 的非侵入式工程化治理扩展插件：它**完整保留原生 `/swarm` 的全部多智能体消息板协作能力**，并在此基础上叠加**拉起蜂群前交互式选择子代理模型与思考强度**、防静默降级锁定、策划方案进度冻结、成果物隔离、三文件跨窗口轻交接体系，以及**纯可选的 DeepSeek API 外部增强接口**（严格限定仅用于代码/图片终审与高并发重复性批量任务，不配置零影响）。
 
 > 原生 `/swarm` 行为不受任何影响；需要长程阶段治理与跨窗口续跑时，输入 `/swarm-l` 即可激活。
 
@@ -29,7 +29,7 @@
 
 ## 为什么需要 swarm.L？（原生 `/swarm` vs `swarm.L`）
 
-长周期多智能体项目最容易在三个地方失控：**上下文膨胀断档**、**子代理模型与思考深度不可控/中途被静默降级**、以及**新窗口反复重读/重验已完成阶段**。`swarm.L` 从协议层彻底解决这三大痛点：
+长周期多智能体项目最容易在几个地方失控：**上下文膨胀断档**、**子代理模型与思考深度不可控/中途被静默降级**、以及**新窗口反复重读/重验已完成阶段**。`swarm.L` 从协议层彻底解决这些痛点：
 
 | 对比维度 | 原生 `/swarm` | `swarm.L`（`/swarm-l`） |
 | :--- | :--- | :--- |
@@ -39,10 +39,11 @@
 | **跨上下文窗口交接** | 手动复述或翻长记录 | **三文件极简交接**（`PROGRESS.md`、`STYLE_CONTRACT.md`、`HANDOFF.md`）+ 3 行一键续跑指令 |
 | **阶段交付物隔离** | 散落在对话与代码仓中 | 按阶段隔离存放至 `.swarm_l/artifacts/step_XX_<slug>/deliverables/` + ≤1 页 `MANIFEST.md` |
 | **前序阶段读取策略** | 容易反复重跑与复验 | 已冻结阶段**免重读、免重验**；仅在联调/风格适配时按需只读成品（**Lazy Pull**） |
+| **可选 DeepSeek API 接口** | 无 | **默认关闭、未配置零影响**：仅在**最终代码/图片验收审查**与**高并发高重复批量任务**提供可选项，其余任务一律不提供选项 |
 
 ---
 
-## 核心增强能力（三大红线）
+## 核心增强能力（三大红线 + 可选 DeepSeek 增强接口）
 
 ### 1. 拉起蜂群前交互式选择「子代理模型 + 思考强度」并全员锁定
 - **先查后问，绝不自作主张**：无论是新项目首次拉起蜂群，还是进入下一阶段/新窗口续跑准备拉起新蜂群，总管都会先调用 `swarm{action:"models", all:true}` 获取当前环境真实可用模型，再主动询问你要为子代理选择的 **模型** 与 **思考强度**（如 `XHigh` / `High` / `Medium` / `Low`；续跑时支持一键沿用上次配置，也支持按阶段或按角色灵活切换）。
@@ -61,6 +62,15 @@
 - **交付物纯净隔离**：每个阶段的最终成品存放在 `.swarm_l/artifacts/step_XX_<slug>/deliverables/`，配套 ≤1 页极简索引 `MANIFEST.md`（严禁混入过程聊天或调试日志）。
 - **按需只读成品（Lazy Pull）**：后续阶段默认**零读取**前序目录；仅在实际联调或风格适配时按需查阅对应 `MANIFEST.md` 并只读调用现成成品。若发现上游阻塞性缺陷，通过 `@coordinator [upstream-defect]` 定向上报并由总管决策绕过或定向热修。
 
+### 4. 可选外部接口：DeepSeek API 增强适配（`v1.2.0`，未配置零影响）
+- **纯可选扩展**：不接入 DeepSeek API 也能 100% 正常使用 `swarm.L` 全部功能，无任何报错或额外干扰。
+- **严格限定适用范围（其余任务一律不提供此选项）**：
+  - ✅ **仅以下 2 类场景提供可选项**：
+    1. **最终蜂群验收审查 — 仅限「代码」与「图片/UI 截图」**：静态代码/diff 漏洞与契约审查（`verify-code`）、UI 截图与视觉风格一致性审查（`verify-image`，默认调用支持多模态视觉的 `deepseek-flash`）。
+    2. **高并发、高重复性批量任务**（`batch`）：大量彼此独立、规则统一的批处理任务（如批量多语言文案翻译、批量 JSON/配置清洗、批量标签提取、批量模板化数据生成等），支持并发控制、自动重试与 `--resume` 断点续跑。
+  - ❌ **以下所有任务严禁提供 DeepSeek 选项**：3D 模型/物理碰撞/骨骼动作实测验收、音频/视频验收、浏览器/引擎实时交互验收、架构设计、核心功能研发、创意策划与复杂多文件联调。
+- **零依赖 & 防泄露桥接工具**：内置 [scripts/deepseek_bridge.py](./skills/swarm-l/scripts/deepseek_bridge.py)（仅用 Python 3 标准库），严格从本机环境变量 `DEEPSEEK_API_KEY`（或仓库外 `~/.gemini/config/swarm-l.local.json`）读取密钥，**绝不打印、记录或提交任何 API 密钥**。详细说明见 [deepseek-optional-addon.md](./skills/swarm-l/references/deepseek-optional-addon.md)。
+
 ---
 
 ## 协作流架构
@@ -69,6 +79,7 @@
 flowchart LR
     U["项目策划方案"] --> C1["旧窗口：Swarm.L 全局总管"]
     C1 -->|"先询问用户：子代理模型 + 思考强度"| W1["Step 01 执行者与验收者"]
+    W1 -.->|"纯可选：仅限代码/图片终审 或 高并发重复批处理"| DS["可选 DeepSeek API 桥接"]
     W1 -->|"纯净成品 + MANIFEST.md"| A1[".swarm_l/artifacts/step_01/"]
     A1 -->|"验收通过并冻结 【已完成】"| H["三份轻交接文档：PROGRESS + STYLE_CONTRACT + HANDOFF"]
     H -->|"新窗口仅读这 3 个文件"| C2["新窗口：Swarm.L 全局总管"]
@@ -80,8 +91,8 @@ flowchart LR
 
 ## 典型适用场景
 
-- **多阶段游戏与 3D 生产管线**（Godot / Unity / Blender）：第 1 步场景建模渲染 → 第 2 步角色动作注入 → 第 3 步 UI 制作，通过 `STYLE_CONTRACT.md` + Lazy Pull 保证全程美术风格高度统一且不爆上下文。
-- **大型全栈应用研发**：数据库与接口契约 → 后端服务 → 前端交互 → 端到端联调，跨多个对话窗口推进而不出现架构漂移。
+- **多阶段游戏与 3D 生产管线**（Godot / Unity / Blender）：第 1 步场景建模渲染 → 第 2 步角色动作注入 → 第 3 步 UI 制作，通过 `STYLE_CONTRACT.md` + Lazy Pull 保证全程美术风格高度统一且不爆上下文（第 3 步 UI 截图终审时还可选用 DeepSeek 辅助视觉复核）。
+- **大型全栈应用研发**：数据库与接口契约 → 后端服务 → 前端交互 → 端到端联调，跨多个对话窗口推进而不出现架构漂移（代码终审或大批量 i18n 文案翻译时可选用 DeepSeek 加速）。
 - **复杂工程重构与迁移**：按模块逐阶段冻结验收，避免后续智能体误改已通过测试的基线代码。
 
 ---
@@ -112,6 +123,23 @@ agy plugin install https://github.com/Lnnnnnnl/swarm-l
 ```bash
 git clone https://github.com/Lnnnnnnl/swarm-l.git .agents/plugins/swarm-l
 ```
+
+### 可选配置：接入 DeepSeek API（不配置不影响使用）
+
+仅通过本机环境变量配置 `DEEPSEEK_API_KEY`（**切勿写入任何 Git 仓库文件**）：
+
+- **Windows (PowerShell)**：
+  ```powershell
+  [Environment]::SetEnvironmentVariable("DEEPSEEK_API_KEY", "<你的-DeepSeek-API-Key>", "User")
+  ```
+- **macOS / Linux**：
+  ```bash
+  export DEEPSEEK_API_KEY="<你的-DeepSeek-API-Key>"
+  ```
+- **安全检测连接状态**（绝不输出密钥明文）：
+  ```bash
+  python ~/.gemini/config/plugins/swarm-l/skills/swarm-l/scripts/deepseek_bridge.py status
+  ```
 
 ### 验证安装
 
@@ -182,9 +210,12 @@ swarm-l/
 └── skills/
     └── swarm-l/
         ├── SKILL.md                                # Swarm.L 全局总管核心协议
+        ├── scripts/
+        │   └── deepseek_bridge.py                  # 可选 DeepSeek API 桥接 CLI（仅代码/图片终审与高并发重复批处理）
         ├── references/
+        │   ├── deepseek-optional-addon.md          # 可选 DeepSeek 适用白名单、配置与防泄露指南
         │   ├── handoff-protocol.md                 # 交付隔离、Lazy Pull 与跨阶段缺陷上报细则
-        │   └── worker-brief-templates.md           # 执行者 / 验收者 / 监控者标准 Brief 模板
+        │   └── worker-brief-templates.md           # 执行者 / 验收者 / 监控者及可选 DeepSeek Brief 模板
         └── resources/
             ├── HANDOFF.template.md                 # 跨窗口交接单模板
             ├── MANIFEST.template.md                # 阶段成品索引模板
@@ -198,12 +229,14 @@ swarm-l/
 
 - **安装后会覆盖或影响原生 `/swarm` 吗？**
   完全不会。原生 `/swarm` 保持原有行为，仅在主动调用 `/swarm-l` 时启用本协议。
+- **不配置 DeepSeek API 也能正常使用吗？**
+  完全可以！DeepSeek 扩展接口是 100% 可选的，不配置 `DEEPSEEK_API_KEY` 不会产生任何报错或流程变化。
+- **哪些环节才会出现 DeepSeek 可选项？**
+  严格限制在两类场景：**（1）最终蜂群验收审查中的代码审查与图片/UI 截图审查；（2）高并发、高重复性的批量子任务**。其余一切任务（3D/物理/动作实测验收、音视频验收、架构设计、核心研发、创意策划等）一律不显示 DeepSeek 选项。
 - **需要改配置文件才能换子代理模型或思考强度吗？**
-  完全不需要！从 `v1.1.0` 起，每次拉起蜂群前 `swarm.L` 会自动调用 `swarm{action:"models", all:true}` 并弹窗让你自由选择**子代理模型**与**思考强度**；跨阶段或换窗口时也支持一键沿用上次配置或重新切换。
+  完全不需要！每次拉起蜂群前 `swarm.L` 会自动调用 `swarm{action:"models", all:true}` 并弹窗让你自由选择**子代理模型**与**思考强度**；跨阶段或换窗口时也支持一键沿用上次配置或重新切换。
 - **可以给执行者和验收者分配不同的模型吗？**
   可以。在拉起蜂群的询问环节，只需在自定义选项中说明各角色期望的模型与思考强度，总管就会按角色分别显式锁定。
-- **英文代码仓库能用吗？**
-  完全兼容。核心协议虽为中文编写，但对中英文项目策划、源码仓库和跨语言团队均无缝适配，也欢迎提交纯英文提示词变体 PR。
 
 ---
 

@@ -61,3 +61,40 @@
 ```text
 You are this swarm's stall monitor. Load the swarm_monitor skill and follow it. Post only to break a stall.
 ```
+
+---
+
+## 模板 4（可选）：追加 DeepSeek API 终审的验收者附加指令（仅限「代码」或「图片」验收且用户主动启用时追加）
+
+> ⚠️ **严格限制**：**仅当**当前待验收交付物为**源码/diff**或**图片/UI 截图**，且用户明确选择启用 DeepSeek API 终审时，才把下方段落追加到「模板 2：阶段验收者」末尾；其他所有验收类型严禁附加此段。
+
+```text
+【可选 DeepSeek API 最终审查附加要求（用户已显式启用）】
+1. 严禁打印、回显或写入 DEEPSEEK_API_KEY 到任何文件、日志或消息板。
+2. 先运行 `python <swarm-l-skill-dir>/scripts/deepseek_bridge.py status` 确认接口已就绪（若未配置则直接跳过并在回报中注明“跳过 DeepSeek 终审”）。
+3. 按交付物类型调用对应终审命令（仅限代码或图片，严禁用于其他类型验收）：
+   - 代码终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-code --files <文件列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<验收标准>" --output <报告路径>`
+   - 图片/UI 截图终审：`python <swarm-l-skill-dir>/scripts/deepseek_bridge.py verify-image --images <图片路径列表> --style-contract .swarm_l/STYLE_CONTRACT.md --criteria "<视觉标准>" --output <报告路径>`
+4. 将 DeepSeek 审查发现的 P0/P1 真实问题与你自身的本地编译/测试实测结果交叉核验：
+   - 确认属实的缺陷直接 `@<author-name>` 要求修复；
+   - 确认无误或误报已在终审摘要中说明后，再发 `@coordinator [done] ...`。
+```
+
+---
+
+## 模板 5（可选）：高并发重复性批量任务调度者（仅限高并发高重复工作且用户主动启用时使用）
+
+> ⚠️ **严格限制**：**仅当**本阶段包含大量规则一致、彼此独立的重复性批量子任务（如批量翻译、批量 JSON/配置清洗、批量标签提取、批量模板化数据生成），且用户明确同意交给 DeepSeek API 时使用；核心开发/架构/创意任务严禁使用此模板。
+
+```text
+你是本阶段【<当前阶段名称>】的高并发批量任务调度智能体（显式锁定 model:"<USER_MODEL_ID>"）。
+用户已明确批准将以下高重复性、彼此独立的批量子任务通过可选的 DeepSeek API 批处理接口执行：
+- 批量任务范围：<明确输入数据与规则，如 200 条 UI 文案多语言翻译>
+- 严禁触碰：<任何非批量核心源码、以及所有【已完成】前序阶段目录>
+
+【执行要求】
+1. 严禁打印、回显或记录 DEEPSEEK_API_KEY 明文；仅通过 `deepseek_bridge.py` 环境变量读取。
+2. 先将待处理条目整理为干净的 JSONL（每行 `{"id":"...","prompt":"..."}`），并先抽样 3–5 条小批试跑校验格式。
+3. 校验无误后调用 `python <swarm-l-skill-dir>/scripts/deepseek_bridge.py batch --input <in.jsonl> --output <out.jsonl> --system <@system.md> --concurrency 8 --resume` 执行全量高并发批处理。
+4. 编写确定性校验脚本检查输出完整性（条数对齐、JSON/格式合法、无缺失 ID），整理纯净成品写入 `.swarm_l/artifacts/step_XX_<slug>/deliverables/` 与 `MANIFEST.md` 后回报 `@<verifier-name>` 或 `@coordinator [done] ...`。
+```
